@@ -11,7 +11,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { Brand } from "./Brand";
-import { navigation } from "../data";
+import { navigation, primaryNavigation } from "../data";
 import { useBusiness, whatsappUrl } from "../config";
 import { RouteEffects } from "./UI";
 
