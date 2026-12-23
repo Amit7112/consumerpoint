@@ -27,7 +27,7 @@ import {
   Zap,
 } from "lucide-react";
 
-export const navigation = [
+export const primaryNavigation = [\n  { label: "Home", path: "/" },\n  { label: "Sales", path: "/sales" },\n  { label: "Service", path: "/services" },\n  { label: "Installation", path: "/installation" },\n  { label: "About Us", path: "/about" },\n  { label: "Contact Us", path: "/contact" },\n];\n\nexport const navigation = [
   { label: "Home", path: "/" },
   { label: "Sales", path: "/sales" },
   { label: "Service", path: "/services" },
