@@ -10831,7 +10831,7 @@ select.form-control {
 .installation-process>p { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 850px; }
 .installation-process-points { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 20px; }
 .installation-process-points span { display: inline-flex; align-items: center; gap: 7px; color: #175c42; font-size: 13px; font-weight: 600; }
-@media (min-width: 1500px) {
+@media (min-width: 1100px) {
   .main-with-switcher { display: grid; grid-template-columns: 205px minmax(0, 1fr); gap: 28px; width: min(1500px, calc(100% - 48px)); margin: 0 auto; }
   .section-switcher { display: flex; position: sticky; top: 105px; align-self: start; flex-direction: column; gap: 8px; margin-top: 38px; padding: 16px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
   .section-switcher-label { padding: 0 10px 8px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
