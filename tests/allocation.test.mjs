@@ -132,17 +132,19 @@ test("Admin and Technician Portal APIs: authentication, data isolation, and work
     production: false,
     siteUrl: "",
     allowedOrigins: [],
+    adminBootstrapPassword: "TestAdmin#2026!Secure",
   });
   const store = createStore(config);
 
   try {
     // 1. Admin Authentication
-    const admin = store.authenticateAdmin("admin", "Admin@CP2026!");
+    const admin = store.authenticateAdmin("admin", "TestAdmin#2026!Secure");
     assert.ok(admin);
     assert.equal(admin.username, "admin");
 
-    // 2. Technician Authentication
-    const tech = store.authenticateTechnician("UPTECH0008", "1234");
+    // 2. Technician Authentication (using explicitly provisioned hashed credentials)
+    assert.equal(store.setTechnicianPassword("UPTECH0008", "TestTech#2026!Secure"), true);
+    const tech = store.authenticateTechnician("UPTECH0008", "TestTech#2026!Secure");
     assert.ok(tech);
     assert.equal(tech.id, "UPTECH0008");
     assert.equal(tech.name, "Mr. Abhishek Kaushal");

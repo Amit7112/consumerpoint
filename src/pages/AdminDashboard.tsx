@@ -19,6 +19,9 @@ import {
   MessageCircle,
   Sparkles,
   Trash2,
+  ShoppingBag,
+  Wrench,
+  Settings2,
 } from "lucide-react";
 import { SEO } from "../components/UI";
 import { defaultFeedbackItems } from "./Feedback";
@@ -31,23 +34,27 @@ type AdminUser = {
   role: string;
 };
 
+type EnquiryStatus = "New" | "Pending" | "In Progress" | "Completed" | "Rejected";
+type EnquiryTab = "sales" | "service" | "installation" | "enquiries" | "feedback";
+
 type Enquiry = {
   id: string;
   createdAt: string;
   kind: string;
-  status: "Pending" | "In Progress" | "Completed";
+  vertical?: "sales" | "service" | "installation" | "";
+  status: EnquiryStatus;
   name: string;
   phone: string;
   email?: string;
   service: string;
   brandModel?: string;
+  deliveryStatus?: string;
   message?: string;
   pincode?: string;
   city?: string;
   address?: string;
   contactMethod?: string;
   preferredDate?: string;
-  raw?: Record<string, unknown>;
 };
 
 type FeedbackItem = {
@@ -71,9 +78,8 @@ export default function AdminDashboardPage() {
   const [authError, setAuthError] = useState("");
 
   // Navigation tab
-  const [activeTab, setActiveTab] = useState<"enquiries" | "feedback">(
-    "enquiries",
-  );
+  const [activeTab, setActiveTab] = useState<EnquiryTab>("sales");
+  const [legacyOnly, setLegacyOnly] = useState(false);
 
   // Data states
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
@@ -189,6 +195,12 @@ export default function AdminDashboardPage() {
 
   // Logout handler
   const handleLogout = () => {
+    if (token) {
+      fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
     setUser(null);
     setToken("");
     localStorage.removeItem("cp_admin_token");
@@ -281,12 +293,14 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Status update handler (Pending / In Progress / Completed)
+  // Status update handler (New / Pending / In Progress / Completed / Rejected)
   const handleStatusChange = async (
     enquiryId: string,
-    newStatus: "Pending" | "In Progress" | "Completed",
+    newStatus: EnquiryStatus,
   ) => {
     setUpdatingStatusId(enquiryId);
+    const previousEnquiry = enquiries.find((item) => item.id === enquiryId);
+    const previousStatus = previousEnquiry?.status;
 
     // 1. Immediately update state in UI
     setEnquiries((prev) =>
@@ -299,7 +313,7 @@ export default function AdminDashboardPage() {
       setSelectedEnquiry((prev) => (prev ? { ...prev, status: newStatus } : null));
     }
 
-    // 2. Persist updated status in local storage immediately
+    // 2. Persist updated status in local storage
     try {
       const existing: Enquiry[] = JSON.parse(
         localStorage.getItem("cp_user_enquiries") || "[]",
@@ -318,9 +332,7 @@ export default function AdminDashboardPage() {
       localStorage.setItem("cp_user_enquiries", JSON.stringify(updatedList));
     } catch {}
 
-    showToast(`Status updated to "${newStatus}" for #${enquiryId}`);
-
-    // 3. Sync with backend API safely without blocking UI
+    // 3. Sync with backend API safely
     if (token) {
       try {
         const res = await fetch(`/api/admin/enquiries/${enquiryId}/status`, {
@@ -332,18 +344,30 @@ export default function AdminDashboardPage() {
           body: JSON.stringify({ status: newStatus }),
         });
 
-        // Safely check response without throwing JSON syntax errors
-        if (res.ok) {
-          const text = await res.text();
-          try {
-            JSON.parse(text);
-          } catch {}
+        if (res.status === 401 || res.status === 403) {
+          handleLogout();
+          setUpdatingStatusId(null);
+          return;
         }
-      } catch (err) {
-        // Backend offline or non-JSON response: preserved locally in localStorage
+
+        if (!res.ok) {
+          if (previousStatus) {
+            setEnquiries((prev) =>
+              prev.map((item) =>
+                item.id === enquiryId ? { ...item, status: previousStatus } : item,
+              ),
+            );
+          }
+          showToast(`Failed to update status for #${enquiryId}`);
+          setUpdatingStatusId(null);
+          return;
+        }
+      } catch {
+        // Backend offline: preserved locally in localStorage
       }
     }
 
+    showToast(`Status updated to "${newStatus}" for #${enquiryId}`);
     setUpdatingStatusId(null);
   };
 
@@ -391,8 +415,11 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // CSV Export handler (Generates RFC-4180 CSV with UTF-8 BOM)
-  const handleExport = (type: "enquiries" | "feedback") => {
+  // CSV Export handler (Generates RFC-4180 CSV with UTF-8 BOM & formula neutralization)
+  const handleExport = (
+    type: "enquiries" | "feedback",
+    verticalScope?: "sales" | "service" | "installation" | "legacy" | "all",
+  ) => {
     function downloadCSV(csvContent: string, filename: string) {
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const downloadUrl = window.URL.createObjectURL(blob);
@@ -408,36 +435,69 @@ export default function AdminDashboardPage() {
       );
     }
 
-    const filename = `consumer-point-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+    const csvCell = (val: unknown) => {
+      let str = val === null || val === undefined ? "" : String(val);
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const resolvedScope =
+      verticalScope ||
+      (activeTab === "sales" || activeTab === "service" || activeTab === "installation"
+        ? activeTab
+        : activeTab === "enquiries" && legacyOnly
+          ? "legacy"
+          : "all");
+
+    const filePrefix =
+      type === "feedback"
+        ? "feedback"
+        : resolvedScope === "all"
+          ? "enquiries"
+          : `${resolvedScope}-enquiries`;
+    const filename = `consumer-point-${filePrefix}-${new Date().toISOString().slice(0, 10)}.csv`;
 
     if (type === "enquiries") {
+      const exportItems = enquiries.filter((item) => {
+        if (resolvedScope === "legacy") return !item.vertical;
+        if (resolvedScope === "sales" || resolvedScope === "service" || resolvedScope === "installation") {
+          return item.vertical === resolvedScope;
+        }
+        return true;
+      });
       const headers = [
         "Reference ID",
+        "Vertical",
         "Submission Date (IST)",
         "Status",
         "Customer Name",
         "Mobile Number",
         "Email Address",
-        "Service Requested",
+        "Category / Service",
         "Brand / Model",
+        "Delivery Status",
         "PIN Code",
         "City / Location",
         "Customer Address",
         "Customer Message",
       ];
-      const rows = enquiries.map((e) => [
-        `"${(e.id || "").replace(/"/g, '""')}"`,
-        `"${new Date(e.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}"`,
-        `"${(e.status || "").replace(/"/g, '""')}"`,
-        `"${(e.name || "").replace(/"/g, '""')}"`,
-        `"${(e.phone || "").replace(/"/g, '""')}"`,
-        `"${(e.email || "").replace(/"/g, '""')}"`,
-        `"${(e.service || "").replace(/"/g, '""')}"`,
-        `"${(e.brandModel || "").replace(/"/g, '""')}"`,
-        `"${(e.pincode || "").replace(/"/g, '""')}"`,
-        `"${(e.city || "").replace(/"/g, '""')}"`,
-        `"${(e.address || "").replace(/"/g, '""')}"`,
-        `"${(e.message || "").replace(/"/g, '""')}"`,
+      const rows = exportItems.map((e) => [
+        csvCell(e.id),
+        csvCell(e.vertical || "legacy"),
+        csvCell(new Date(e.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
+        csvCell(e.status),
+        csvCell(e.name),
+        csvCell(e.phone),
+        csvCell(e.email || ""),
+        csvCell(e.service),
+        csvCell(e.brandModel || ""),
+        csvCell(e.deliveryStatus || ""),
+        csvCell(e.pincode || ""),
+        csvCell(e.city || ""),
+        csvCell(e.address || ""),
+        csvCell(e.message || ""),
       ]);
       const csv =
         "\uFEFF" +
@@ -455,14 +515,14 @@ export default function AdminDashboardPage() {
         "Verified Customer",
       ];
       const rows = feedback.map((f) => [
-        `"${(f.id || "").replace(/"/g, '""')}"`,
-        `"${new Date(f.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}"`,
-        `"${(f.name || "").replace(/"/g, '""')}"`,
-        `"${f.rating}"`,
-        `"${(f.service || "").replace(/"/g, '""')}"`,
-        `"${(f.comment || "").replace(/"/g, '""')}"`,
-        `"${f.status || "published"}"`,
-        `"${f.verified ? "Yes" : "No"}"`,
+        csvCell(f.id),
+        csvCell(new Date(f.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })),
+        csvCell(f.name),
+        csvCell(f.rating),
+        csvCell(f.service),
+        csvCell(f.comment),
+        csvCell(f.status || "published"),
+        csvCell(f.verified ? "Yes" : "No"),
       ]);
       const csv =
         "\uFEFF" +
@@ -471,14 +531,51 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // Filtered Enquiries
+  // Vertical-partitioned enquiry lists (based strictly on persisted vertical field)
+  const salesEnquiries = useMemo(
+    () => enquiries.filter((e) => e.vertical === "sales"),
+    [enquiries],
+  );
+  const serviceEnquiries = useMemo(
+    () => enquiries.filter((e) => e.vertical === "service"),
+    [enquiries],
+  );
+  const installationEnquiries = useMemo(
+    () => enquiries.filter((e) => e.vertical === "installation"),
+    [enquiries],
+  );
+  const legacyEnquiries = useMemo(
+    () => enquiries.filter((e) => !e.vertical),
+    [enquiries],
+  );
+
+  const sectionEnquiries = useMemo(() => {
+    if (activeTab === "sales") return salesEnquiries;
+    if (activeTab === "service") return serviceEnquiries;
+    if (activeTab === "installation") return installationEnquiries;
+    if (activeTab === "enquiries" && legacyOnly) return legacyEnquiries;
+    return enquiries;
+  }, [
+    activeTab,
+    legacyOnly,
+    enquiries,
+    salesEnquiries,
+    serviceEnquiries,
+    installationEnquiries,
+    legacyEnquiries,
+  ]);
+
+  // Filtered Enquiries for active vertical/section
   const filteredEnquiries = useMemo(() => {
-    return enquiries.filter((item) => {
+    return sectionEnquiries.filter((item) => {
       // Search query (name, phone, id, email, service, pincode)
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
+        const digitsQ = q.replace(/\D/g, "");
         const matchesName = item.name.toLowerCase().includes(q);
-        const matchesPhone = item.phone.replace(/\D/g, "").includes(q.replace(/\D/g, ""));
+        const matchesPhone = digitsQ
+          ? item.phone.replace(/\D/g, "").includes(digitsQ)
+          : false;
         const matchesId = item.id.toLowerCase().includes(q);
         const matchesEmail = (item.email || "").toLowerCase().includes(q);
         const matchesService = item.service.toLowerCase().includes(q);
@@ -520,7 +617,7 @@ export default function AdminDashboardPage() {
 
       return true;
     });
-  }, [enquiries, searchQuery, statusFilter, serviceFilter, dateFilter]);
+  }, [sectionEnquiries, searchQuery, statusFilter, serviceFilter, dateFilter]);
 
   // Filtered Feedback
   const filteredFeedback = useMemo(() => {
@@ -529,10 +626,12 @@ export default function AdminDashboardPage() {
     return feedback.filter((f) => f.rating === target);
   }, [feedback, feedbackRatingFilter]);
 
-  // Metric counts
-  const pendingCount = enquiries.filter((e) => e.status === "Pending").length;
-  const inProgressCount = enquiries.filter((e) => e.status === "In Progress").length;
-  const completedCount = enquiries.filter((e) => e.status === "Completed").length;
+  // Metric counts for active enquiry section
+  const newCount = sectionEnquiries.filter((e) => e.status === "New").length;
+  const pendingCount = sectionEnquiries.filter((e) => e.status === "Pending").length;
+  const inProgressCount = sectionEnquiries.filter((e) => e.status === "In Progress").length;
+  const completedCount = sectionEnquiries.filter((e) => e.status === "Completed").length;
+  const rejectedCount = sectionEnquiries.filter((e) => e.status === "Rejected").length;
 
   const averageFeedbackRating = useMemo(() => {
     if (feedback.length === 0) return 5.0;
@@ -617,7 +716,7 @@ export default function AdminDashboardPage() {
           </form>
 
           <div className="admin-login-hint text-center mt-4">
-            <p className="text-xs text-gray-500">
+            <p className="text-sm text-gray-500">
               Authorized Personnel Only &bull; Protected by JWT Bearer Authentication
             </p>
           </div>
@@ -653,7 +752,7 @@ export default function AdminDashboardPage() {
             <Shield size={22} className="text-blue-500" />
             <div className="admin-brand-info">
               <h1>Consumer Point</h1>
-              <span className="text-xs text-gray-400">
+              <span className="text-sm text-gray-400">
                 Customer Enquiry Management
               </span>
             </div>
@@ -679,9 +778,23 @@ export default function AdminDashboardPage() {
             </button>
 
             <button
-              onClick={() => handleExport(activeTab)}
+              onClick={() =>
+                handleExport(activeTab === "feedback" ? "feedback" : "enquiries")
+              }
               className="admin-btn-secondary"
-              title={`Export ${activeTab === "enquiries" ? "Enquiries" : "Feedback"} to CSV`}
+              title={`Export ${
+                activeTab === "feedback"
+                  ? "Feedback"
+                  : activeTab === "sales"
+                    ? "Sales Enquiries"
+                    : activeTab === "service"
+                      ? "Service Enquiries"
+                      : activeTab === "installation"
+                        ? "Installation Enquiries"
+                        : legacyOnly
+                          ? "Legacy Enquiries"
+                          : "All Enquiries"
+              } to CSV`}
             >
               <Download size={16} />
               <span>Export CSV</span>
@@ -702,11 +815,47 @@ export default function AdminDashboardPage() {
       {/* Navigation Tabs */}
       <nav className="admin-nav-tabs container">
         <button
+          className={`admin-tab-btn ${activeTab === "sales" ? "active" : ""}`}
+          onClick={() => {
+            setActiveTab("sales");
+            setLegacyOnly(false);
+          }}
+        >
+          <ShoppingBag size={18} />
+          <span>Sales Enquiries</span>
+          <span className="admin-badge-counter">{salesEnquiries.length}</span>
+        </button>
+
+        <button
+          className={`admin-tab-btn ${activeTab === "service" ? "active" : ""}`}
+          onClick={() => {
+            setActiveTab("service");
+            setLegacyOnly(false);
+          }}
+        >
+          <Wrench size={18} />
+          <span>Service Enquiries</span>
+          <span className="admin-badge-counter">{serviceEnquiries.length}</span>
+        </button>
+
+        <button
+          className={`admin-tab-btn ${activeTab === "installation" ? "active" : ""}`}
+          onClick={() => {
+            setActiveTab("installation");
+            setLegacyOnly(false);
+          }}
+        >
+          <Settings2 size={18} />
+          <span>Installation Enquiries</span>
+          <span className="admin-badge-counter">{installationEnquiries.length}</span>
+        </button>
+
+        <button
           className={`admin-tab-btn ${activeTab === "enquiries" ? "active" : ""}`}
           onClick={() => setActiveTab("enquiries")}
         >
           <ClipboardList size={18} />
-          <span>Customer Enquiries</span>
+          <span>All / Legacy Enquiries</span>
           <span className="admin-badge-counter">{enquiries.length}</span>
         </button>
 
@@ -722,10 +871,73 @@ export default function AdminDashboardPage() {
 
       <main className="admin-main-content container py-6">
         {/* ================================================================= */}
-        {/* TAB 1: CUSTOMER ENQUIRIES */}
+        {/* VERTICAL & LEGACY ENQUIRY SECTIONS                                */}
         {/* ================================================================= */}
-        {activeTab === "enquiries" && (
+        {activeTab !== "feedback" && (
           <div className="admin-subview">
+            {/* Section Header + Per-Vertical Export & Legacy Toggle */}
+            <div className="admin-card-panel mb-5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">
+                  {activeTab === "sales"
+                    ? "Sales Enquiries"
+                    : activeTab === "service"
+                      ? "Service Enquiries"
+                      : activeTab === "installation"
+                        ? "Installation Enquiries"
+                        : legacyOnly
+                          ? "Legacy Enquiries (No Vertical Assigned)"
+                          : "All & Legacy Enquiries"}
+                </h2>
+                <p className="text-sm text-gray-500">
+                  {activeTab === "sales"
+                    ? `Showing ${salesEnquiries.length} Sales vertical enquiries (Appliance discovery & purchase requests).`
+                    : activeTab === "service"
+                      ? `Showing ${serviceEnquiries.length} Service vertical enquiries (Repairs & complaints).`
+                      : activeTab === "installation"
+                        ? `Showing ${installationEnquiries.length} Installation vertical enquiries (Setup, delivery status & site details).`
+                        : `Showing ${sectionEnquiries.length} records (${legacyEnquiries.length} legacy records without vertical).`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeTab === "enquiries" && (
+                  <button
+                    type="button"
+                    onClick={() => setLegacyOnly((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
+                      legacyOnly
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                    }`}
+                  >
+                    {legacyOnly
+                      ? `Showing Legacy Only (${legacyEnquiries.length})`
+                      : `Filter Legacy Only (${legacyEnquiries.length})`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleExport("enquiries")}
+                  className="admin-btn-export"
+                >
+                  <Download size={15} />
+                  <span>
+                    Export{" "}
+                    {activeTab === "sales"
+                      ? "Sales"
+                      : activeTab === "service"
+                        ? "Service"
+                        : activeTab === "installation"
+                          ? "Installation"
+                          : legacyOnly
+                            ? "Legacy"
+                            : "All"}{" "}
+                    CSV
+                  </span>
+                </button>
+              </div>
+            </div>
+
             {/* KPI Metric Cards */}
             <div className="admin-kpi-grid mb-6">
               <div className="admin-kpi-card">
@@ -733,9 +945,9 @@ export default function AdminDashboardPage() {
                   <ClipboardList size={22} />
                 </div>
                 <div className="admin-kpi-data">
-                  <span className="admin-kpi-label">Total Enquiries</span>
-                  <span className="admin-kpi-number">{enquiries.length}</span>
-                  <span className="admin-kpi-sub">All submissions</span>
+                  <span className="admin-kpi-label">Section Total</span>
+                  <span className="admin-kpi-number">{sectionEnquiries.length}</span>
+                  <span className="admin-kpi-sub">New: {newCount} &bull; Rejected: {rejectedCount}</span>
                 </div>
               </div>
 
@@ -802,9 +1014,11 @@ export default function AdminDashboardPage() {
                     className="admin-select w-full"
                   >
                     <option value="all">All Statuses</option>
+                    <option value="New">New</option>
                     <option value="Pending">Pending</option>
                     <option value="In Progress">In Progress</option>
                     <option value="Completed">Completed</option>
+                    <option value="Rejected">Rejected</option>
                   </select>
                 </div>
 
@@ -858,7 +1072,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="mt-3 flex justify-between items-center text-xs text-gray-500">
+              <div className="mt-3 flex justify-between items-center text-sm text-gray-500">
                 <span>
                   Showing {filteredEnquiries.length} of {enquiries.length}{" "}
                   enquiries
@@ -879,7 +1093,7 @@ export default function AdminDashboardPage() {
                 <h3 className="text-lg font-semibold text-gray-700">
                   No enquiries found
                 </h3>
-                <p className="text-sm text-gray-500 max-w-md mx-auto mt-1">
+                <p className="text-[15px] text-gray-500 max-w-md mx-auto mt-1">
                   {enquiries.length === 0
                     ? "No customer enquiries have been recorded yet. New submissions will appear here automatically."
                     : "No enquiries match your current search and filter criteria."}
@@ -888,13 +1102,12 @@ export default function AdminDashboardPage() {
             ) : (
               <div className="space-y-3">
                 {filteredEnquiries.map((item) => {
-                  const statusColors = {
-                    Pending:
-                      "bg-amber-100 text-amber-800 border-amber-300",
-                    "In Progress":
-                      "bg-blue-100 text-blue-800 border-blue-300",
-                    Completed:
-                      "bg-green-100 text-green-800 border-green-300",
+                  const statusColors: Record<EnquiryStatus, string> = {
+                    New: "bg-indigo-100 text-indigo-800 border-indigo-300",
+                    Pending: "bg-amber-100 text-amber-800 border-amber-300",
+                    "In Progress": "bg-blue-100 text-blue-800 border-blue-300",
+                    Completed: "bg-green-100 text-green-800 border-green-300",
+                    Rejected: "bg-red-100 text-red-800 border-red-300",
                   };
 
                   const cleanPhone = item.phone.replace(/\D/g, "");
@@ -905,11 +1118,15 @@ export default function AdminDashboardPage() {
                       className="admin-card-panel p-4 hover:shadow-md transition-shadow border-l-4"
                       style={{
                         borderLeftColor:
-                          item.status === "Pending"
-                            ? "#f59e0b"
-                            : item.status === "In Progress"
-                              ? "#3b82f6"
-                              : "#10b981",
+                          item.status === "New"
+                            ? "#6366f1"
+                            : item.status === "Pending"
+                              ? "#f59e0b"
+                              : item.status === "In Progress"
+                                ? "#3b82f6"
+                                : item.status === "Rejected"
+                                  ? "#ef4444"
+                                  : "#10b981",
                       }}
                     >
                       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -918,7 +1135,10 @@ export default function AdminDashboardPage() {
                           <span className="font-mono font-bold text-sm text-gray-900 bg-gray-100 px-2.5 py-1 rounded">
                             #{item.id}
                           </span>
-                          <span className="text-xs text-gray-500 flex items-center gap-1">
+                          <span className="text-sm font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                            {item.vertical || "legacy"}
+                          </span>
+                          <span className="text-sm text-gray-500 flex items-center gap-1">
                             <Clock size={13} />
                             {new Date(item.createdAt).toLocaleString("en-IN", {
                               timeZone: "Asia/Kolkata",
@@ -933,7 +1153,7 @@ export default function AdminDashboardPage() {
 
                         {/* Status Dropdown Selector */}
                         <div className="flex items-center gap-2">
-                          <label className="text-xs font-medium text-gray-600 hidden sm:inline">
+                          <label className="text-sm font-medium text-gray-600 hidden sm:inline">
                             Status:
                           </label>
                           <select
@@ -942,17 +1162,16 @@ export default function AdminDashboardPage() {
                             onChange={(e) =>
                               handleStatusChange(
                                 item.id,
-                                e.target.value as
-                                  | "Pending"
-                                  | "In Progress"
-                                  | "Completed",
+                                e.target.value as EnquiryStatus,
                               )
                             }
-                            className={`text-xs font-semibold px-2.5 py-1 rounded-md border focus:ring-2 focus:outline-none ${statusColors[item.status]}`}
+                            className={`text-sm font-semibold px-2.5 py-1 rounded-md border focus:ring-2 focus:outline-none ${statusColors[item.status] || statusColors.Pending}`}
                           >
+                            <option value="New">New</option>
                             <option value="Pending">Pending</option>
                             <option value="In Progress">In Progress</option>
                             <option value="Completed">Completed</option>
+                            <option value="Rejected">Rejected</option>
                           </select>
                         </div>
                       </div>
@@ -967,7 +1186,7 @@ export default function AdminDashboardPage() {
                           <div className="flex items-center gap-2 mt-1">
                             <a
                               href={`tel:${item.phone}`}
-                              className="text-sm font-medium text-blue-600 hover:underline flex items-center gap-1"
+                              className="text-[15px] font-medium text-blue-600 hover:underline flex items-center gap-1"
                             >
                               <Phone size={14} />
                               {item.phone}
@@ -976,7 +1195,7 @@ export default function AdminDashboardPage() {
                               href={`https://wa.me/${cleanPhone}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-xs text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-2 py-0.5 rounded flex items-center gap-1"
+                              className="text-sm text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 px-2 py-0.5 rounded flex items-center gap-1"
                               title="Chat on WhatsApp"
                             >
                               <MessageCircle size={13} />
@@ -986,7 +1205,7 @@ export default function AdminDashboardPage() {
                           {item.email && (
                             <a
                               href={`mailto:${item.email}`}
-                              className="text-xs text-gray-600 hover:text-blue-600 flex items-center gap-1 mt-1"
+                              className="text-sm text-gray-600 hover:text-blue-600 flex items-center gap-1 mt-1"
                             >
                               <Mail size={13} />
                               {item.email}
@@ -995,7 +1214,7 @@ export default function AdminDashboardPage() {
                         </div>
 
                         {/* Location / PIN / Brand */}
-                        <div className="text-sm text-gray-600">
+                        <div className="text-[15px] text-gray-600">
                           {(item.city || item.pincode || item.address) && (
                             <div className="flex items-start gap-1">
                               <MapPin size={15} className="mt-0.5 text-gray-400 shrink-0" />
@@ -1007,8 +1226,13 @@ export default function AdminDashboardPage() {
                             </div>
                           )}
                           {item.brandModel && (
-                            <div className="text-xs text-gray-500 mt-1">
+                            <div className="text-sm text-gray-500 mt-1">
                               Brand/Model: <strong className="text-gray-700">{item.brandModel}</strong>
+                            </div>
+                          )}
+                          {item.deliveryStatus && (
+                            <div className="text-sm text-gray-500 mt-1">
+                              Delivery: <strong className="text-indigo-700">{item.deliveryStatus}</strong>
                             </div>
                           )}
                         </div>
@@ -1016,11 +1240,11 @@ export default function AdminDashboardPage() {
                         {/* Customer Message & Action */}
                         <div className="flex flex-col justify-between">
                           {item.message ? (
-                            <p className="text-xs text-gray-700 bg-gray-50 p-2 rounded border border-gray-200 line-clamp-2">
+                            <p className="text-[15px] text-gray-700 bg-gray-50 p-2 rounded border border-gray-200 line-clamp-2">
                               "{item.message}"
                             </p>
                           ) : (
-                            <span className="text-xs text-gray-400 italic">
+                            <span className="text-[15px] text-gray-400 italic">
                               No customer message attached
                             </span>
                           )}
@@ -1028,7 +1252,7 @@ export default function AdminDashboardPage() {
                           <div className="mt-2 flex items-center justify-end gap-3">
                             <button
                               onClick={() => setSelectedEnquiry(item)}
-                              className="text-xs text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1"
+                              className="text-sm text-blue-600 hover:text-blue-800 font-semibold inline-flex items-center gap-1"
                             >
                               <Eye size={14} />
                               View Full Details
@@ -1036,7 +1260,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteEnquiry(item.id)}
-                              className="text-xs text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-0.5 rounded font-medium inline-flex items-center gap-1 transition-colors"
+                              className="text-sm text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-0.5 rounded font-medium inline-flex items-center gap-1 transition-colors"
                               title={`Delete Enquiry #${item.id}`}
                             >
                               <Trash2 size={13} />
@@ -1105,7 +1329,7 @@ export default function AdminDashboardPage() {
                   <span className="admin-kpi-label">Export Data</span>
                   <button
                     onClick={() => handleExport("feedback")}
-                    className="text-xs font-semibold text-blue-600 hover:underline mt-1 block"
+                    className="text-sm font-semibold text-blue-600 hover:underline mt-1 block"
                   >
                     Download CSV
                   </button>
@@ -1117,7 +1341,7 @@ export default function AdminDashboardPage() {
             {/* Rating Filter Bar */}
             <div className="admin-card-panel mb-6 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-[15px] font-medium text-gray-700">
                   Filter by Rating:
                 </label>
                 <select
@@ -1134,7 +1358,7 @@ export default function AdminDashboardPage() {
                 </select>
               </div>
 
-              <span className="text-xs text-gray-500">
+              <span className="text-sm text-gray-500">
                 Showing {filteredFeedback.length} reviews
               </span>
             </div>
@@ -1149,7 +1373,7 @@ export default function AdminDashboardPage() {
                 <h3 className="text-lg font-semibold text-gray-700">
                   No feedback reviews found
                 </h3>
-                <p className="text-sm text-gray-500 max-w-md mx-auto mt-1">
+                <p className="text-[15px] text-gray-500 max-w-md mx-auto mt-1">
                   Customer feedback submitted through the /feedback page will automatically appear here.
                 </p>
               </div>
@@ -1159,14 +1383,14 @@ export default function AdminDashboardPage() {
                   <div key={f.id} className="admin-card-panel p-5">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">
                           {f.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <h4 className="font-semibold text-sm text-gray-900 leading-tight">
+                          <h4 className="font-semibold text-base text-gray-900 leading-tight">
                             {f.name}
                           </h4>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-sm text-gray-500">
                             {new Date(f.createdAt).toLocaleDateString("en-IN", {
                               day: "numeric",
                               month: "short",
@@ -1177,7 +1401,7 @@ export default function AdminDashboardPage() {
                       </div>
 
                       {f.verified && (
-                        <span className="text-xs text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="text-sm text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                           <CheckCircle2 size={12} />
                           Verified
                         </span>
@@ -1199,13 +1423,13 @@ export default function AdminDashboardPage() {
                           />
                         ))}
                       </div>
-                      <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                      <span className="text-sm font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
                         {f.service}
                       </span>
                     </div>
 
                     {/* Review text */}
-                    <p className="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100">
+                    <p className="text-[15px] text-gray-700 bg-gray-50 p-3 rounded-lg border border-gray-100">
                       "{f.comment}"
                     </p>
                   </div>
@@ -1225,7 +1449,7 @@ export default function AdminDashboardPage() {
             {/* Modal Header */}
             <div className="p-5 border-b border-gray-100 flex items-center justify-between bg-gray-50 rounded-t-xl">
               <div>
-                <span className="text-xs font-mono font-bold text-gray-500">
+                <span className="text-sm font-mono font-bold text-gray-500">
                   ENQUIRY REFERENCE
                 </span>
                 <h3 className="text-lg font-bold text-gray-900">
@@ -1245,10 +1469,10 @@ export default function AdminDashboardPage() {
               {/* Status Update Banner */}
               <div className="bg-gray-50 p-3.5 rounded-lg border border-gray-200 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-gray-500 font-medium block">
+                  <span className="text-sm text-gray-500 font-medium block">
                     Current Enquiry Status
                   </span>
-                  <span className="font-bold text-sm text-gray-900">
+                  <span className="font-bold text-[15px] text-gray-900">
                     {selectedEnquiry.status}
                   </span>
                 </div>
@@ -1264,7 +1488,7 @@ export default function AdminDashboardPage() {
                           | "Completed",
                       )
                     }
-                    className="text-xs font-semibold px-3 py-1.5 rounded-md border border-gray-300 bg-white"
+                    className="text-sm font-semibold px-3 py-1.5 rounded-md border border-gray-300 bg-white"
                   >
                     <option value="Pending">Pending</option>
                     <option value="In Progress">In Progress</option>
@@ -1275,10 +1499,10 @@ export default function AdminDashboardPage() {
 
               {/* Customer Contact Details */}
               <div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">
                   Customer Contact Information
                 </h4>
-                <div className="space-y-2 text-sm bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div className="space-y-2 text-[15px] bg-gray-50 p-4 rounded-lg border border-gray-200">
                   <div className="flex justify-between">
                     <span className="text-gray-500">Full Name:</span>
                     <strong className="text-gray-900">{selectedEnquiry.name}</strong>
@@ -1296,7 +1520,7 @@ export default function AdminDashboardPage() {
                         href={`https://wa.me/${selectedEnquiry.phone.replace(/\D/g, "")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded font-medium"
+                        className="text-sm bg-green-100 text-green-800 px-2 py-0.5 rounded font-medium"
                       >
                         WhatsApp
                       </a>
@@ -1331,12 +1555,18 @@ export default function AdminDashboardPage() {
 
               {/* Service & Location Details */}
               <div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">
                   Service & Location Details
                 </h4>
-                <div className="space-y-2 text-sm bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <div className="space-y-2 text-[15px] bg-gray-50 p-4 rounded-lg border border-gray-200">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Service Requested:</span>
+                    <span className="text-gray-500">Vertical:</span>
+                    <span className="uppercase font-semibold text-gray-800">
+                      {selectedEnquiry.vertical || "legacy"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-500">Service / Category:</span>
                     <strong className="text-blue-700">
                       {selectedEnquiry.service}
                     </strong>
@@ -1346,6 +1576,14 @@ export default function AdminDashboardPage() {
                       <span className="text-gray-500">Brand / Model:</span>
                       <span className="text-gray-900 font-medium">
                         {selectedEnquiry.brandModel}
+                      </span>
+                    </div>
+                  )}
+                  {selectedEnquiry.deliveryStatus && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Delivery Status:</span>
+                      <span className="text-indigo-700 font-semibold">
+                        {selectedEnquiry.deliveryStatus}
                       </span>
                     </div>
                   )}
@@ -1377,10 +1615,10 @@ export default function AdminDashboardPage() {
               {/* Customer Message */}
               {selectedEnquiry.message && (
                 <div>
-                  <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                  <h4 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">
                     Customer Message / Problem Description
                   </h4>
-                  <div className="p-4 bg-blue-50/50 rounded-lg border border-blue-100 text-sm text-gray-800 whitespace-pre-wrap">
+                  <div className="p-4 bg-blue-50/50 rounded-lg border border-blue-100 text-[15px] text-gray-800 whitespace-pre-wrap">
                     {selectedEnquiry.message}
                   </div>
                 </div>
@@ -1392,14 +1630,14 @@ export default function AdminDashboardPage() {
                   href={`https://wa.me/${selectedEnquiry.phone.replace(/\D/g, "")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 py-2.5 px-4 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold text-center text-sm flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold text-center text-[15px] flex items-center justify-center gap-2"
                 >
                   <MessageCircle size={16} />
                   Open in WhatsApp
                 </a>
                 <a
                   href={`tel:${selectedEnquiry.phone}`}
-                  className="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-center text-sm flex items-center justify-center gap-2"
+                  className="flex-1 py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-center text-[15px] flex items-center justify-center gap-2"
                 >
                   <Phone size={16} />
                   Call Customer
@@ -1411,7 +1649,7 @@ export default function AdminDashboardPage() {
                 <button
                   type="button"
                   onClick={() => handleDeleteEnquiry(selectedEnquiry.id)}
-                  className="w-full py-2 px-4 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2 px-4 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-[15px] flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Trash2 size={14} />
                   Delete This Enquiry Record

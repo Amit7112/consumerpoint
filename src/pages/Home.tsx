@@ -36,7 +36,7 @@ import {
 } from "../components/UI";
 import PinCodeChecker from "../components/PinCodeChecker";
 import BuyingAssistant from "../components/BuyingAssistant";
-import { whyChooseServices } from "../data";
+import { businessVerticals, whyChooseServices } from "../data";
 
 const homeReviews = [
   {
@@ -175,6 +175,59 @@ export default function Home() {
           </motion.div>
         </div>
         <div className="hero-bottom-line" />
+      </section>
+
+      {/* Three Core Business Verticals Hub */}
+      <section className="section verticals-hub-section" id="business-verticals">
+        <div className="container">
+          <Reveal>
+            <SectionHeading
+              eyebrow="THREE DEDICATED VERTICALS"
+              title={
+                <>
+                  Sales, Service &amp; Installation —
+                  <br className="desktop-break" /> Choose What You Need Today.
+                </>
+              }
+              center
+            >
+              One unified Consumer Point platform built around your appliance lifecycle: smart
+              product selection, dependable doorstep repairs, and certified setup.
+            </SectionHeading>
+          </Reveal>
+
+          <div className="verticals-hub-grid">
+            {businessVerticals.map((vertical, idx) => {
+              const Icon = vertical.icon;
+              return (
+                <Reveal key={vertical.id} delay={idx * 0.06} className="vertical-hub-reveal">
+                  <div className="vertical-hub-card">
+                    <div className="vertical-hub-top">
+                      <div className="vertical-hub-icon">
+                        <Icon size={24} strokeWidth={1.8} />
+                      </div>
+                      <span className="vertical-hub-num">{vertical.number}</span>
+                    </div>
+                    <p className="vertical-hub-eyebrow">{vertical.eyebrow}</p>
+                    <h3>{vertical.title}</h3>
+                    <p className="vertical-hub-desc">{vertical.description}</p>
+                    <ul className="vertical-hub-highlights">
+                      {vertical.highlights.map((item) => (
+                        <li key={item}>
+                          <CheckCircle2 size={15} />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="vertical-hub-cta">
+                      <ButtonLink to={vertical.path}>{vertical.ctaLabel}</ButtonLink>
+                    </div>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* 6 Core Pre-Purchase Pillars */}

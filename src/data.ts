@@ -29,17 +29,80 @@ import {
 
 export const navigation = [
   { label: "Home", path: "/" },
+  { label: "Sales", path: "/sales" },
+  { label: "Service", path: "/service" },
+  { label: "Installation", path: "/installation" },
+  { label: "PIN Checker", path: "/service-locations" },
+  { label: "About Us", path: "/about" },
+  { label: "Contact Us", path: "/contact" },
+];
+
+export const secondaryNavigation = [
   { label: "Buying Guides", path: "/products" },
   { label: "Warranty Guide", path: "/warranty-guide" },
-  { label: "About Us", path: "/about" },
-  { label: "Services", path: "/services" },
   { label: "AMC Plans", path: "/amc-maintenance" },
-  { label: "Service Locations", path: "/service-locations" },
   { label: "Reviews", path: "/feedback" },
   { label: "Brand Partnerships", path: "/partnerships" },
   { label: "Careers", path: "/careers" },
-  { label: "Contact Us", path: "/contact" },
+  { label: "FAQ", path: "/faq" },
 ];
+
+export const businessVerticals = [
+  {
+    id: "sales",
+    number: "01",
+    label: "Sales",
+    eyebrow: "APPLIANCE DISCOVERY & PURCHASE GUIDANCE",
+    title: "Appliance Sales",
+    path: "/sales",
+    ctaLabel: "Explore Sales",
+    icon: ShoppingBag,
+    description:
+      "Compare 12 appliance & electrical categories, evaluate true running costs, decode warranty terms, and submit purchase enquiries.",
+    highlights: [
+      "12 Category Buying Guides",
+      "Interactive Sizing Assistant",
+      "Warranty & Spec Clarity",
+      "Purchase Consultation",
+    ],
+  },
+  {
+    id: "service",
+    number: "02",
+    label: "Service",
+    eyebrow: "REPAIR, COMPLAINTS, AMC & TRACKING",
+    title: "Appliance Service",
+    path: "/service",
+    ctaLabel: "Book Service",
+    icon: Wrench,
+    description:
+      "Book doorstep repairs and complaints, check PIN-code technician coverage, explore AMC plans, and track active service requests.",
+    highlights: [
+      "Doorstep Fault Diagnosis",
+      "Complaint & Service Booking",
+      "Annual Maintenance (AMC)",
+      "Service Request Tracking",
+    ],
+  },
+  {
+    id: "installation",
+    number: "03",
+    label: "Installation",
+    eyebrow: "SITE READINESS, SETUP & TRACKING",
+    title: "Appliance Installation",
+    path: "/installation",
+    ctaLabel: "Book Installation",
+    icon: Settings2,
+    description:
+      "Prepare electrical points, plumbing and mounting before delivery, review installation cost guidance, and book or track setup.",
+    highlights: [
+      "Pre-Install Site Readiness",
+      "Standard & Material Cost Guide",
+      "Certified Doorstep Setup",
+      "Installation Tracking",
+    ],
+  },
+] as const;
 
 export const careerRoles = [
   "Electrician",

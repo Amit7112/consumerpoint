@@ -11,6 +11,7 @@ import { formatEnquiryForWhatsApp, getWhatsAppUrl } from "../utils/whatsapp";
 import {
   applianceCategories,
   businessTypes,
+  deliveryStatuses,
   enquiryTypes,
   indiaToday,
   partnershipServices,
@@ -19,6 +20,7 @@ import {
   volumes,
   type EnquiryData,
   type EnquiryKind,
+  type EnquiryVertical,
 } from "../../shared/validation.mjs";
 
 type FieldOptions = {
@@ -124,7 +126,11 @@ function Field({
   );
 }
 
-function initialData(kind: EnquiryKind, params: URLSearchParams): EnquiryData {
+function initialData(
+  kind: EnquiryKind,
+  params: URLSearchParams,
+  vertical?: EnquiryVertical,
+): EnquiryData {
   const base = { name: "", phone: "", email: "", consent: false };
   const category = applianceCategories.includes(params.get("category") || "")
     ? params.get("category") || ""
@@ -132,13 +138,16 @@ function initialData(kind: EnquiryKind, params: URLSearchParams): EnquiryData {
   if (kind === "service")
     return {
       ...base,
+      ...(vertical ? { vertical } : {}),
       city: "",
       pin: "",
+      address: "",
+      ...(vertical === "installation" ? { deliveryStatus: "" } : {}),
       category,
       brandModel: "",
       message:
-        params.get("type") === "Installation"
-          ? "I would like to enquire about appliance installation."
+        vertical === "installation" || params.get("type") === "Installation"
+          ? ""
           : "",
       preferredDate: "",
       contactMethod: "Phone",
@@ -168,10 +177,15 @@ function initialData(kind: EnquiryKind, params: URLSearchParams): EnquiryData {
     };
   return {
     ...base,
-    enquiryType: enquiryTypes.includes(params.get("type") || "")
-      ? params.get("type") || ""
-      : "General Enquiry",
+    ...(vertical ? { vertical } : {}),
+    enquiryType:
+      vertical === "sales"
+        ? "Product Enquiry"
+        : enquiryTypes.includes(params.get("type") || "")
+          ? params.get("type") || ""
+          : "General Enquiry",
     category,
+    brandModel: "",
     message: category
       ? `I would like to enquire about ${category.toLowerCase()}.`
       : "",
@@ -187,13 +201,15 @@ const submitLabels: Record<EnquiryKind, string> = {
 
 export default function EnquiryForm({
   kind = "contact",
+  vertical,
 }: {
   kind?: EnquiryKind;
+  vertical?: EnquiryVertical;
 }) {
   const [params] = useSearchParams();
   const queryString = params.toString();
   const [values, setValues] = useState<EnquiryData>(() =>
-    initialData(kind, params),
+    initialData(kind, params, vertical),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -203,6 +219,7 @@ export default function EnquiryForm({
   const [waLink, setWaLink] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const token = useRef({ value: "", obtained: 0 });
+  const submittingRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const successRef = useRef<HTMLDivElement>(null);
 
@@ -231,9 +248,10 @@ export default function EnquiryForm({
   }, []);
   useEffect(() => {
     setValues((previous) => {
-      const fresh = initialData(kind, new URLSearchParams(queryString));
+      const fresh = initialData(kind, new URLSearchParams(queryString), vertical);
       return {
         ...previous,
+        ...(vertical ? { vertical } : {}),
         ...(fresh.category ? { category: fresh.category } : {}),
         ...(kind === "contact" ? { enquiryType: fresh.enquiryType } : {}),
         ...(kind === "amc" && fresh.plan ? { plan: fresh.plan } : {}),
@@ -242,7 +260,7 @@ export default function EnquiryForm({
           : {}),
       };
     });
-  }, [queryString, kind]);
+  }, [queryString, kind, vertical]);
 
   function update(name: string, value: string | boolean | string[]) {
     setValues((previous) => ({ ...previous, [name]: value }));
@@ -274,7 +292,7 @@ export default function EnquiryForm({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (loading) return;
+    if (loading || submittingRef.current) return;
     setFormError("");
     const validation = validateEnquiry(kind, values);
     if (!validation.success) {
@@ -282,6 +300,7 @@ export default function EnquiryForm({
       focusError(validation.errors);
       return;
     }
+    submittingRef.current = true;
     setLoading(true);
     let referenceId = "";
 
@@ -296,56 +315,51 @@ export default function EnquiryForm({
       if (wait)
         await new Promise((resolve) => window.setTimeout(resolve, wait));
 
+      const response = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          ...(vertical ? { vertical } : {}),
+          data: validation.data,
+          token: token.current.value,
+          website: honeypot,
+        }),
+      });
+
+      const text = await response.text();
+      let result: any = null;
       try {
-        const response = await fetch("/api/enquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            kind,
-            data: validation.data,
-            token: token.current.value,
-            website: honeypot,
-          }),
-        });
-
-        const text = await response.text();
-        let result: any = null;
-        try {
-          result = JSON.parse(text);
-        } catch {
-          // Response is not JSON
-        }
-
-        if (response.ok && result?.reference) {
-          referenceId = result.reference;
-          if (result.jobId) {
-            setAllocatedJobId(result.jobId);
-          }
-        } else if (result?.errors) {
-          setErrors(result.errors);
-          focusError(result.errors);
-          throw new Error(result.message || "Please check the highlighted fields.");
-        }
-      } catch (err) {
-        if (err instanceof Error && err.message.includes("highlighted")) {
-          throw err;
-        }
-        // Backend offline or non-JSON response: continue with client reference for WhatsApp delivery
+        result = JSON.parse(text);
+      } catch {
+        // Response is not JSON
       }
 
-      if (!referenceId) {
-        referenceId = `CP-${Date.now().toString().slice(-6)}`;
+      if (response.ok && result?.reference) {
+        referenceId = result.reference;
+        if (result.jobId) {
+          setAllocatedJobId(result.jobId);
+        }
+      } else if (result?.errors) {
+        setErrors(result.errors);
+        focusError(result.errors);
+        throw new Error(result.message || "Please check the highlighted fields.");
+      } else {
+        throw new Error(
+          result?.message || "Unable to submit your enquiry. Please try again.",
+        );
       }
 
       setReference(referenceId);
 
-      // Persist submitted enquiry locally
+      // Persist submitted enquiry locally for offline cache
       try {
         const val: any = validation.data || values;
         const newRecord = {
           id: referenceId,
           createdAt: new Date().toISOString(),
           kind,
+          vertical: vertical || "",
           status: "Pending",
           name: val.name || "",
           phone: val.phone || "",
@@ -353,14 +367,19 @@ export default function EnquiryForm({
           service:
             val.category ||
             val.service ||
-            (kind === "contact"
-              ? "General Contact"
-              : kind === "amc"
-                ? "AMC Maintenance"
-                : kind === "partnership"
-                  ? "Brand Partnership"
-                  : "Service / Repair"),
+            (vertical === "sales"
+              ? "Sales Enquiry"
+              : vertical === "installation"
+                ? "Installation Request"
+                : kind === "contact"
+                  ? "General Contact"
+                  : kind === "amc"
+                    ? "AMC Maintenance"
+                    : kind === "partnership"
+                      ? "Brand Partnership"
+                      : "Service / Repair"),
           brandModel: val.brandModel || "",
+          deliveryStatus: val.deliveryStatus || "",
           message: val.message || "",
           pincode: val.pin || "",
           city: val.city || "",
@@ -377,27 +396,28 @@ export default function EnquiryForm({
           ]),
         );
       } catch {}
+
       const formatted = formatEnquiryForWhatsApp(
         kind,
         validation.data || values,
         referenceId,
       );
-      const waUrl = getWhatsAppUrl(formatted, "919810863934");
-      setWaLink(waUrl);
-      try {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
-      } catch {
-        // Handled by on-screen WhatsApp action button
-      }
+      setWaLink(getWhatsAppUrl(formatted, "919810863934"));
+
+      // Clear submitted form fields after successful submission
+      setValues(initialData(kind, new URLSearchParams(), vertical));
+      setErrors({});
+      setHoneypot("");
       token.current.value = "";
       window.setTimeout(() => successRef.current?.focus(), 50);
     } catch (error) {
       setFormError(
         error instanceof Error
           ? error.message
-          : "Unable to process. Please contact directly via WhatsApp at 9810863934.",
+          : "Unable to submit your enquiry right now. Please try again shortly.",
       );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -414,14 +434,14 @@ export default function EnquiryForm({
           <CheckCircle2 size={48} strokeWidth={1.4} />
           <h3>Your enquiry is in.</h3>
           <p>
-            Your request has been securely recorded for the Consumer Point team
-            to review. Please keep your reference for follow-up.
+            Your enquiry has been submitted successfully! Our team will contact
+            you shortly.
           </p>
           <strong className="reference-label">
             {allocatedJobId ? `SERVICE REQUEST ID: ${allocatedJobId}` : `REFERENCE: ${reference}`}
           </strong>
           {allocatedJobId && (
-            <p style={{ margin: "0.25rem 0 0.75rem", fontSize: "0.85rem", color: "#1683ff", fontWeight: 600 }}>
+            <p style={{ margin: "0.25rem 0 0.75rem", fontSize: "15px", color: "#1683ff", fontWeight: 600 }}>
               ✓ Auto-allocated to verified technician for your PIN code area
             </p>
           )}
@@ -459,7 +479,7 @@ export default function EnquiryForm({
               setReference("");
               setAllocatedJobId("");
               setWaLink("");
-              setValues(initialData(kind, params));
+              setValues(initialData(kind, params, vertical));
               setErrors({});
               setFormError("");
               setHoneypot("");
@@ -473,13 +493,20 @@ export default function EnquiryForm({
       </div>
     );
 
+  const submitText =
+    vertical === "installation"
+      ? "Submit Installation Request"
+      : vertical === "sales"
+        ? "Submit Sales Enquiry"
+        : submitLabels[kind];
+
   return (
     <form
       className="enquiry-form"
       onSubmit={submit}
       noValidate
       ref={formRef}
-      aria-label={submitLabels[kind]}
+      aria-label={submitText}
     >
       <p className="required-note">
         Fields marked <span>*</span> are required.
@@ -542,6 +569,7 @@ export default function EnquiryForm({
           },
         )}
         {kind === "contact" &&
+          vertical !== "sales" &&
           field("enquiryType", "Enquiry type", {
             required: true,
             options: enquiryTypes,
@@ -564,25 +592,58 @@ export default function EnquiryForm({
         )}
         {(kind === "service" ||
           kind === "amc" ||
+          vertical === "sales" ||
           (kind === "contact" &&
             ["Product Enquiry", "Installation", "Service Request"].includes(
               String(values.enquiryType),
             ))) &&
           field("category", "Appliance category", {
-            required: kind !== "contact",
-            optional: kind === "contact",
+            required: kind !== "contact" || vertical === "sales",
+            optional: kind === "contact" && vertical !== "sales",
             options:
               kind === "amc"
                 ? [...applianceCategories, "Multiple appliances"]
                 : applianceCategories,
-            full: kind === "contact",
+            full: kind === "contact" && vertical !== "sales",
+          })}
+        {(kind === "service" || vertical === "sales") &&
+          field(
+            "brandModel",
+            vertical === "sales" ? "Preferred brand & model" : "Brand & model",
+            {
+              optional: true,
+              placeholder:
+                vertical === "sales"
+                  ? "Optional (e.g. LG, Daikin, Bosch, or budget range)"
+                  : "If you know it",
+              maxLength: 150,
+            },
+          )}
+        {kind === "service" &&
+          vertical === "installation" &&
+          field("deliveryStatus", "Delivery status", {
+            required: true,
+            options: deliveryStatuses,
+            full: true,
           })}
         {kind === "service" &&
-          field("brandModel", "Brand & model", {
-            optional: true,
-            placeholder: "If you know it",
-            maxLength: 150,
-          })}
+          (vertical === "service" || vertical === "installation") &&
+          field(
+            "address",
+            vertical === "installation"
+              ? "Complete installation address"
+              : "Service address",
+            {
+              required: true,
+              full: true,
+              placeholder:
+                vertical === "installation"
+                  ? "House/Flat no., building, street, landmark, and area"
+                  : "House/Flat no., street, landmark, and area for technician visit",
+              autoComplete: "street-address",
+              maxLength: 300,
+            },
+          )}
         {kind === "amc" && (
           <>
             {field("applianceCount", "Number of appliances", {
@@ -667,20 +728,30 @@ export default function EnquiryForm({
           "message",
           kind === "partnership"
             ? "Additional requirements"
-            : kind === "service"
-              ? "Tell us about the problem"
-              : kind === "amc"
-                ? "Your maintenance requirements"
-                : "How can we help?",
+            : vertical === "installation"
+              ? "Installation Requirements & Site Details"
+              : vertical === "service"
+                ? "Complaint description"
+                : vertical === "sales"
+                  ? "Purchase requirements"
+                  : kind === "service"
+                    ? "Tell us about the problem"
+                    : kind === "amc"
+                      ? "Your maintenance requirements"
+                      : "How can we help?",
           {
             required: kind !== "partnership",
             optional: kind === "partnership",
             full: true,
             type: "textarea",
             placeholder:
-              kind === "service"
-                ? "Describe the issue, when it started, and anything we should know."
-                : "Share a few details so we can understand what you need.",
+              vertical === "installation"
+                ? "Mention mounting surface, electrical/plumbing readiness, floor level, or any site details."
+                : vertical === "sales"
+                  ? "Share household size, room size, key features needed, or budget range."
+                  : kind === "service"
+                    ? "Describe the issue, when it started, and anything we should know."
+                    : "Share a few details so we can understand what you need.",
           },
         )}
         {kind === "service" &&
@@ -739,7 +810,7 @@ export default function EnquiryForm({
           </>
         ) : (
           <>
-            {submitLabels[kind]}
+            {submitText}
             <ArrowUpRight size={17} />
           </>
         )}

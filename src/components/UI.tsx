@@ -102,12 +102,25 @@ export function SectionHeading({
 export function PageHero({
   eyebrow,
   title,
+  image,
   children,
 }: {
   eyebrow: string;
   title: ReactNode;
+  image?: { src: string; alt: string };
   children: ReactNode;
 }) {
+  const copy = (
+    <Reveal>
+      <p className="eyebrow">
+        <span />
+        CONSUMER POINT / {eyebrow}
+      </p>
+      <h1>{title}</h1>
+      <p className="page-hero-description">{children}</p>
+    </Reveal>
+  );
+
   return (
     <section className="page-hero">
       <div className="container">
@@ -119,14 +132,22 @@ export function PageHero({
           <ArrowRight size={12} />
           <span>{eyebrow}</span>
         </nav>
-        <Reveal>
-          <p className="eyebrow">
-            <span />
-            CONSUMER POINT / {eyebrow}
-          </p>
-          <h1>{title}</h1>
-          <p className="page-hero-description">{children}</p>
-        </Reveal>
+        {image ? (
+          <div className="page-hero-split">
+            <div className="page-hero-copy">{copy}</div>
+            <Reveal delay={0.08} className="page-hero-media">
+              <img
+                src={image.src}
+                alt={image.alt}
+                width={800}
+                height={600}
+                fetchPriority="high"
+              />
+            </Reveal>
+          </div>
+        ) : (
+          copy
+        )}
       </div>
     </section>
   );

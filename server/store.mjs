@@ -11,23 +11,38 @@ import {
   createCipheriv,
   createDecipheriv,
   randomBytes,
+  randomInt,
   pbkdf2Sync,
   timingSafeEqual,
 } from "node:crypto";
 
-function hashPassword(password, salt = randomBytes(16).toString("hex")) {
-  const hash = pbkdf2Sync(password, salt, 10000, 32, "sha256").toString("hex");
-  return `${salt}:${hash}`;
+function hashPassword(password, salt = randomBytes(16).toString("hex"), iterations = 100000) {
+  const hash = pbkdf2Sync(password, salt, iterations, 32, "sha256").toString("hex");
+  return `${iterations}:${salt}:${hash}`;
 }
 
 function verifyPassword(password, stored) {
-  if (!stored) return false;
-  // If plain matching fallback for tests or default demo accounts
-  if (stored === password) return true;
-  if (!stored.includes(":")) return false;
-  const [salt, originalHash] = stored.split(":");
-  const testHash = pbkdf2Sync(password, salt, 10000, 32, "sha256").toString("hex");
-  return timingSafeEqual(Buffer.from(testHash, "hex"), Buffer.from(originalHash, "hex"));
+  if (!stored || typeof stored !== "string" || !password || typeof password !== "string") {
+    return false;
+  }
+  const parts = stored.split(":");
+  if (parts.length === 3) {
+    const [iterStr, salt, originalHash] = parts;
+    const iterations = parseInt(iterStr, 10);
+    if (!iterations || iterations < 1000 || !salt || !originalHash) return false;
+    const testHash = pbkdf2Sync(password, salt, iterations, 32, "sha256").toString("hex");
+    if (testHash.length !== originalHash.length) return false;
+    return timingSafeEqual(Buffer.from(testHash, "hex"), Buffer.from(originalHash, "hex"));
+  }
+  if (parts.length === 2) {
+    // Backward compatibility for legacy pbkdf2 format: salt:hash (10,000 iterations)
+    const [salt, originalHash] = parts;
+    if (!salt || !originalHash) return false;
+    const testHash = pbkdf2Sync(password, salt, 10000, 32, "sha256").toString("hex");
+    if (testHash.length !== originalHash.length) return false;
+    return timingSafeEqual(Buffer.from(testHash, "hex"), Buffer.from(originalHash, "hex"));
+  }
+  return false;
 }
 
 export function createStore(config) {
@@ -59,7 +74,16 @@ export function createStore(config) {
   const tableRow = db
     .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='enquiries'")
     .get();
-  if (tableRow && (!tableRow.sql.includes("career") || !tableRow.sql.includes("Pending"))) {
+  if (
+    tableRow &&
+    (!tableRow.sql.includes("career") ||
+      !tableRow.sql.includes("Pending") ||
+      !tableRow.sql.includes("'Rejected'") ||
+      !tableRow.sql.includes("'New'"))
+  ) {
+    const hasVerticalCol = db
+      .pragma("table_info(enquiries)")
+      .some((c) => c.name === "vertical");
     db.exec(`
       PRAGMA foreign_keys=off;
       BEGIN TRANSACTION;
@@ -67,18 +91,20 @@ export function createStore(config) {
         id TEXT PRIMARY KEY,
         created_at TEXT NOT NULL,
         kind TEXT NOT NULL CHECK(kind IN ('contact', 'service', 'amc', 'partnership', 'career')),
-        status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'In Progress', 'Completed', 'new', 'reviewing', 'closed')),
+        vertical TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('New', 'Pending', 'In Progress', 'Completed', 'Rejected', 'new', 'reviewing', 'closed')),
         ciphertext BLOB NOT NULL,
         iv BLOB NOT NULL,
         auth_tag BLOB NOT NULL,
         token_hash TEXT NOT NULL UNIQUE,
         consent_version TEXT NOT NULL DEFAULT '2026-01'
       );
-      INSERT INTO enquiries_new (id, created_at, kind, status, ciphertext, iv, auth_tag, token_hash, consent_version)
+      INSERT INTO enquiries_new (id, created_at, kind, vertical, status, ciphertext, iv, auth_tag, token_hash, consent_version)
       SELECT
         id,
         created_at,
         kind,
+        ${hasVerticalCol ? "vertical" : "''"},
         CASE
           WHEN status = 'new' THEN 'Pending'
           WHEN status = 'reviewing' THEN 'In Progress'
@@ -99,8 +125,36 @@ export function createStore(config) {
     `);
   }
 
+  // Dynamic schema migrations for admin_users and technicians
+  const adminCols = db.pragma("table_info(admin_users)").map((c) => c.name);
+  if (!adminCols.includes("token_version")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1");
+  }
+
+  const techCols = db.pragma("table_info(technicians)").map((c) => c.name);
+  if (!techCols.includes("password_hash")) {
+    db.exec("ALTER TABLE technicians ADD COLUMN password_hash TEXT");
+  }
+  if (!techCols.includes("token_version")) {
+    db.exec("ALTER TABLE technicians ADD COLUMN token_version INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!techCols.includes("temp_otp_hash")) {
+    db.exec("ALTER TABLE technicians ADD COLUMN temp_otp_hash TEXT");
+  }
+  if (!techCols.includes("temp_otp_expires")) {
+    db.exec("ALTER TABLE technicians ADD COLUMN temp_otp_expires TEXT");
+  }
+  if (!techCols.includes("temp_otp_attempts")) {
+    db.exec("ALTER TABLE technicians ADD COLUMN temp_otp_attempts INTEGER NOT NULL DEFAULT 0");
+  }
+
+  const enquiryCols = db.pragma("table_info(enquiries)").map((c) => c.name);
+  if (!enquiryCols.includes("vertical")) {
+    db.exec("ALTER TABLE enquiries ADD COLUMN vertical TEXT NOT NULL DEFAULT ''");
+  }
+
   const insert = db.prepare(
-    "INSERT INTO enquiries (id, created_at, kind, ciphertext, iv, auth_tag, token_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO enquiries (id, created_at, kind, vertical, ciphertext, iv, auth_tag, token_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
   );
   const purge = () =>
     db
@@ -120,6 +174,7 @@ export function createStore(config) {
       id: row.id,
       createdAt: row.created_at,
       kind: row.kind,
+      vertical: row.vertical || "",
       status,
       consentVersion: row.consent_version,
       data: JSON.parse(
@@ -330,12 +385,20 @@ export function createStore(config) {
       INSERT INTO technicians (
         id, name, phone, base_pincode, home_area, skills,
         service_type, daily_capacity, availability, active_status, notes,
-        created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        password_hash, token_version, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const now = new Date().toISOString();
+    const techBootstrap =
+      typeof config.techBootstrapPassword === "string" && config.techBootstrapPassword.length >= 8
+        ? config.techBootstrapPassword
+        : process.env.TECH_BOOTSTRAP_PASSWORD && process.env.TECH_BOOTSTRAP_PASSWORD.length >= 8
+          ? process.env.TECH_BOOTSTRAP_PASSWORD
+          : null;
+
     for (const t of genuineTechnicians) {
+      const initialHash = techBootstrap ? hashPassword(techBootstrap) : null;
       insertTech.run(
         t.id,
         t.name,
@@ -348,11 +411,19 @@ export function createStore(config) {
         t.availability,
         t.active_status,
         t.notes,
+        initialHash,
+        1,
         now,
         now,
       );
     }
   }
+
+  // Ensure all existing technicians have a valid token_version without assigning a shared default password.
+  // Technicians with NULL/empty password_hash must be provisioned by an admin or via OTP reset before login.
+  db.prepare(
+    "UPDATE technicians SET token_version = 1 WHERE token_version IS NULL",
+  ).run();
 
   // =========================================================================
   // SEED PIN MAPPINGS
@@ -469,23 +540,58 @@ export function createStore(config) {
   }
 
   // =========================================================================
-  // SEED ADMIN USERS
+  // SEED ADMIN USERS (Only when explicit bootstrap password is configured)
   // =========================================================================
   const adminCount = db.prepare("SELECT COUNT(*) as count FROM admin_users").get()?.count;
   if (!adminCount) {
-    const insertAdmin = db.prepare(`
-      INSERT INTO admin_users (id, username, password_hash, name, role, created_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    const defaultPasswordHash = hashPassword("Admin@CP2026!");
-    insertAdmin.run(
-      "ADM-001",
-      "admin",
-      defaultPasswordHash,
-      "Consumer Point Lead Administrator",
-      "admin",
-      new Date().toISOString(),
-    );
+    const bootstrapAdminPassword =
+      typeof config.adminBootstrapPassword === "string" && config.adminBootstrapPassword.length >= 8
+        ? config.adminBootstrapPassword
+        : process.env.ADMIN_BOOTSTRAP_PASSWORD && process.env.ADMIN_BOOTSTRAP_PASSWORD.length >= 8
+          ? process.env.ADMIN_BOOTSTRAP_PASSWORD
+          : null;
+
+    if (bootstrapAdminPassword) {
+      const insertAdmin = db.prepare(`
+        INSERT INTO admin_users (id, username, password_hash, name, role, token_version, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      insertAdmin.run(
+        "ADM-001",
+        "admin",
+        hashPassword(bootstrapAdminPassword),
+        "Consumer Point Lead Administrator",
+        "admin",
+        1,
+        new Date().toISOString(),
+      );
+    }
+  }
+
+  // Ensure all existing admin records have valid PBKDF2 hash and token_version (never fall back to hardcoded passwords)
+  const allAdmins = db
+    .prepare("SELECT id, username, password_hash, token_version FROM admin_users")
+    .all();
+  for (const adm of allAdmins) {
+    let needsUpdate = false;
+    let newHash = adm.password_hash;
+    let newVersion = adm.token_version || 1;
+    if (adm.password_hash && !adm.password_hash.includes(":")) {
+      newHash = hashPassword(adm.password_hash);
+      needsUpdate = true;
+    } else if (!adm.password_hash) {
+      newHash = "";
+      needsUpdate = true;
+    }
+    if (!adm.token_version) {
+      newVersion = 1;
+      needsUpdate = true;
+    }
+    if (needsUpdate) {
+      db.prepare(
+        "UPDATE admin_users SET password_hash = ?, token_version = ? WHERE id = ?",
+      ).run(newHash, newVersion, adm.id);
+    }
   }
 
   // =========================================================================
@@ -711,8 +817,14 @@ export function createStore(config) {
     // =======================================================================
     // ENQUIRIES (Original Form Submissions)
     // =======================================================================
-    save(kind, data, tokenHash) {
+    save(kind, data, tokenHash, vertical = "") {
       const id = `CP-${randomBytes(6).toString("hex").toUpperCase()}`;
+      const resolvedVertical =
+        typeof vertical === "string" && vertical
+          ? vertical
+          : typeof data?.vertical === "string"
+            ? data.vertical
+            : "";
       const iv = randomBytes(12);
       const cipher = createCipheriv("aes-256-gcm", key, iv);
       cipher.setAAD(Buffer.from(id));
@@ -724,6 +836,7 @@ export function createStore(config) {
         id,
         new Date().toISOString(),
         kind,
+        resolvedVertical,
         encrypted,
         iv,
         cipher.getAuthTag(),
@@ -744,7 +857,7 @@ export function createStore(config) {
         )
         .all();
     },
-    listEnquiries({ search, status, service, date } = {}) {
+    listEnquiries({ search, status, service, vertical, date } = {}) {
       purge();
       const rows = db
         .prepare("SELECT * FROM enquiries ORDER BY created_at DESC")
@@ -753,38 +866,53 @@ export function createStore(config) {
 
       let results = decrypted.map((item) => {
         const d = item.data || {};
+        const itemVertical = item.vertical || d.vertical || "";
         const serviceName =
           d.category ||
           d.service ||
-          (item.kind === "contact"
-            ? "General Enquiry"
-            : item.kind === "amc"
-              ? "AMC Maintenance"
-              : item.kind === "partnership"
-                ? "Brand Partnership"
-                : item.kind === "career"
-                  ? "Technician Application"
-                  : "Service / Repair");
+          (itemVertical === "sales"
+            ? "Sales Enquiry"
+            : itemVertical === "installation"
+              ? "Installation Request"
+              : item.kind === "contact"
+                ? "General Enquiry"
+                : item.kind === "amc"
+                  ? "AMC Maintenance"
+                  : item.kind === "partnership"
+                    ? "Brand Partnership"
+                    : item.kind === "career"
+                      ? "Technician Application"
+                      : "Service / Repair");
 
         return {
           id: item.id,
           createdAt: item.createdAt,
           kind: item.kind,
-          status: item.status, // Pending | In Progress | Completed
+          vertical: itemVertical,
+          status: item.status, // New | Pending | In Progress | Completed | Rejected
           name: d.name || d.fullName || "Customer",
           phone: d.phone || d.mobile || "",
           email: d.email || "",
           service: serviceName,
           brandModel: d.brandModel || "",
+          deliveryStatus: d.deliveryStatus || "",
           message: d.message || d.details || "",
           pincode: d.pin || d.pincode || "",
           city: d.city || d.location || "",
           address: d.address || "",
           contactMethod: d.contactMethod || "",
           preferredDate: d.preferredDate || "",
-          raw: d,
         };
       });
+
+      if (vertical && vertical !== "all") {
+        const v = String(vertical).trim().toLowerCase();
+        if (v === "legacy") {
+          results = results.filter((r) => !r.vertical);
+        } else {
+          results = results.filter((r) => r.vertical.toLowerCase() === v);
+        }
+      }
 
       if (search && typeof search === "string" && search.trim()) {
         const q = search.trim().toLowerCase();
@@ -839,7 +967,7 @@ export function createStore(config) {
         .run(status, id).changes;
     },
     updateEnquiryStatus(id, newStatus) {
-      const allowed = ["Pending", "In Progress", "Completed"];
+      const allowed = ["New", "Pending", "In Progress", "Completed", "Rejected"];
       if (!allowed.includes(newStatus)) {
         return false;
       }
@@ -933,31 +1061,219 @@ export function createStore(config) {
         params.push(term, term, term, term, term);
       }
       query += " ORDER BY id ASC";
-      return db.prepare(query).all(...params);
+      const rows = db.prepare(query).all(...params);
+      return rows.map((r) => {
+        const { password_hash, temp_otp_hash, temp_otp_expires, temp_otp_attempts, ...safe } = r;
+        return safe;
+      });
     },
 
     getTechnician(id) {
-      return db.prepare("SELECT * FROM technicians WHERE id = ?").get(id) || null;
+      const tech = db.prepare("SELECT * FROM technicians WHERE id = ?").get(id);
+      if (!tech) return null;
+      const { password_hash, temp_otp_hash, temp_otp_expires, temp_otp_attempts, ...safe } = tech;
+      return safe;
     },
 
     getTechnicianByPhone(phone) {
       const cleanPhone = String(phone).replace(/\D/g, "").slice(-10);
+      const tech = db
+        .prepare("SELECT * FROM technicians WHERE phone LIKE ?")
+        .get(`%${cleanPhone}`);
+      if (!tech) return null;
+      const { password_hash, temp_otp_hash, temp_otp_expires, temp_otp_attempts, ...safe } = tech;
+      return safe;
+    },
+
+    getTechnicianTokenVersion(techId) {
+      if (!techId) return null;
+      const row = db.prepare("SELECT token_version FROM technicians WHERE id = ?").get(techId);
+      return row ? (row.token_version || 1) : null;
+    },
+
+    getTechnicianAuthState(techId) {
+      if (!techId) return null;
+      const row = db
+        .prepare("SELECT token_version, active_status FROM technicians WHERE id = ?")
+        .get(techId);
+      if (!row) return null;
+      return {
+        tokenVersion: row.token_version || 1,
+        activeStatus: row.active_status,
+      };
+    },
+
+    revokeTechnicianSession(techId) {
+      if (!techId) return false;
       return (
         db
-          .prepare("SELECT * FROM technicians WHERE phone LIKE ?")
-          .get(`%${cleanPhone}`) || null
+          .prepare("UPDATE technicians SET token_version = token_version + 1 WHERE id = ?")
+          .run(techId).changes > 0
       );
+    },
+
+    setTechnicianPassword(techId, newPassword) {
+      if (!techId || !newPassword || typeof newPassword !== "string" || newPassword.length < 8) {
+        throw new Error("Password must be at least 8 characters long.");
+      }
+      const newHash = hashPassword(newPassword);
+      const res = db.prepare(`
+        UPDATE technicians SET
+          password_hash = ?,
+          token_version = token_version + 1,
+          temp_otp_hash = NULL,
+          temp_otp_expires = NULL,
+          temp_otp_attempts = 0,
+          updated_at = ?
+        WHERE id = ?
+      `).run(newHash, new Date().toISOString(), techId);
+      return res.changes > 0;
+    },
+
+    generateTechnicianResetOtp(identifier) {
+      if (!identifier || typeof identifier !== "string") return null;
+      const clean = identifier.trim();
+      let tech = null;
+      if (clean.toUpperCase().startsWith("UPTECH")) {
+        tech = db.prepare("SELECT * FROM technicians WHERE id = ?").get(clean.toUpperCase());
+      } else {
+        const digits = clean.replace(/\D/g, "").slice(-10);
+        if (digits.length >= 10) {
+          tech = db.prepare("SELECT * FROM technicians WHERE phone LIKE ?").get(`%${digits}`);
+        }
+      }
+      if (!tech || tech.active_status !== "Active") return null;
+
+      const code = randomInt(100000, 1000000).toString();
+      const codeHash = hashPassword(code);
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+      db.prepare(`
+        UPDATE technicians SET
+          temp_otp_hash = ?,
+          temp_otp_expires = ?,
+          temp_otp_attempts = 0,
+          updated_at = ?
+        WHERE id = ?
+      `).run(codeHash, expiresAt, new Date().toISOString(), tech.id);
+
+      return {
+        techId: tech.id,
+        phone: tech.phone,
+        otp: code,
+        expiresAt,
+      };
+    },
+
+    verifyTechnicianResetOtp(identifier, otp, newPassword) {
+      if (!identifier || !otp || !newPassword || typeof newPassword !== "string" || newPassword.length < 8) {
+        return { success: false, message: "Invalid parameters or password too short (min 8 chars)." };
+      }
+      const clean = identifier.trim();
+      let tech = null;
+      if (clean.toUpperCase().startsWith("UPTECH")) {
+        tech = db.prepare("SELECT * FROM technicians WHERE id = ?").get(clean.toUpperCase());
+      } else {
+        const digits = clean.replace(/\D/g, "").slice(-10);
+        if (digits.length >= 10) {
+          tech = db.prepare("SELECT * FROM technicians WHERE phone LIKE ?").get(`%${digits}`);
+        }
+      }
+      if (!tech || tech.active_status !== "Active" || !tech.temp_otp_hash || !tech.temp_otp_expires) {
+        return { success: false, message: "No active password reset request found." };
+      }
+
+      const nowIso = new Date().toISOString();
+      if (new Date(tech.temp_otp_expires).getTime() <= Date.now()) {
+        db.prepare(`
+          UPDATE technicians SET
+            temp_otp_hash = NULL,
+            temp_otp_expires = NULL,
+            temp_otp_attempts = 0,
+            updated_at = ?
+          WHERE id = ?
+        `).run(nowIso, tech.id);
+        return { success: false, message: "Verification code has expired. Please request a new one." };
+      }
+
+      const currentAttempts = tech.temp_otp_attempts || 0;
+      if (currentAttempts >= 5) {
+        db.prepare(`
+          UPDATE technicians SET
+            temp_otp_hash = NULL,
+            temp_otp_expires = NULL,
+            temp_otp_attempts = 0,
+            updated_at = ?
+          WHERE id = ?
+        `).run(nowIso, tech.id);
+        return {
+          success: false,
+          message: "Too many failed verification attempts. Verification code has been invalidated. Please request a new one.",
+        };
+      }
+
+      const isOtpValid = verifyPassword(String(otp).trim(), tech.temp_otp_hash);
+      if (!isOtpValid) {
+        const nextAttempts = currentAttempts + 1;
+        if (nextAttempts >= 5) {
+          db.prepare(`
+            UPDATE technicians SET
+              temp_otp_hash = NULL,
+              temp_otp_expires = NULL,
+              temp_otp_attempts = 0,
+              updated_at = ?
+            WHERE id = ?
+          `).run(nowIso, tech.id);
+          return {
+            success: false,
+            message: "Too many failed verification attempts. Verification code has been invalidated. Please request a new one.",
+          };
+        }
+        db.prepare(`
+          UPDATE technicians SET
+            temp_otp_attempts = ?,
+            updated_at = ?
+          WHERE id = ?
+        `).run(nextAttempts, nowIso, tech.id);
+        return { success: false, message: "Incorrect verification code." };
+      }
+
+      const newHash = hashPassword(newPassword);
+      const consumeResult = db.prepare(`
+        UPDATE technicians SET
+          password_hash = ?,
+          token_version = token_version + 1,
+          temp_otp_hash = NULL,
+          temp_otp_expires = NULL,
+          temp_otp_attempts = 0,
+          updated_at = ?
+        WHERE id = ? AND temp_otp_hash = ?
+      `).run(newHash, nowIso, tech.id, tech.temp_otp_hash);
+
+      if (consumeResult.changes === 0) {
+        return { success: false, message: "Verification code has already been used or invalidated." };
+      }
+
+      return { success: true, message: "Technician credentials updated successfully." };
     },
 
     createTechnician(tech) {
       const id = tech.id || `UPTECH${String(Date.now()).slice(-4)}`;
       const now = new Date().toISOString();
+      let techHash = null;
+      if (tech.password !== undefined && tech.password !== null && tech.password !== "") {
+        if (typeof tech.password !== "string" || tech.password.length < 8) {
+          throw new Error("Technician password must be at least 8 characters long.");
+        }
+        techHash = hashPassword(tech.password);
+      }
+
       db.prepare(`
         INSERT INTO technicians (
           id, name, phone, base_pincode, home_area, skills,
           service_type, daily_capacity, availability, active_status, notes,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          password_hash, token_version, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         tech.name,
@@ -970,6 +1286,8 @@ export function createStore(config) {
         tech.availability || "Available",
         tech.active_status || "Active",
         tech.notes || "",
+        techHash,
+        1,
         now,
         now,
       );
@@ -994,11 +1312,15 @@ export function createStore(config) {
         notes: updates.notes ?? current.notes,
       };
 
+      const shouldRevokeTokens =
+        merged.active_status === "Inactive" && current.active_status !== "Inactive";
+
       db.prepare(`
         UPDATE technicians SET
           name = ?, phone = ?, base_pincode = ?, home_area = ?,
           skills = ?, service_type = ?, daily_capacity = ?,
-          availability = ?, active_status = ?, notes = ?, updated_at = ?
+          availability = ?, active_status = ?, notes = ?,
+          token_version = token_version + ?, updated_at = ?
         WHERE id = ?
       `).run(
         merged.name,
@@ -1011,6 +1333,7 @@ export function createStore(config) {
         merged.availability,
         merged.active_status,
         merged.notes,
+        shouldRevokeTokens ? 1 : 0,
         now,
         id,
       );
@@ -1421,59 +1744,121 @@ export function createStore(config) {
     },
 
     // =======================================================================
-    // AUTHENTICATION
+    // AUTHENTICATION & SESSION MANAGEMENT
     // =======================================================================
     authenticateAdmin(usernameOrEmail, password) {
-      if (!usernameOrEmail || !password) return null;
+      if (
+        !usernameOrEmail ||
+        typeof usernameOrEmail !== "string" ||
+        !password ||
+        typeof password !== "string"
+      ) {
+        return null;
+      }
       const clean = usernameOrEmail.trim().toLowerCase();
-      // Match username, email or default admin
+      if (!clean || password.length === 0) return null;
+
+      // Match strictly by username or name
       const admin = db
-        .prepare(
-          "SELECT * FROM admin_users WHERE LOWER(username) = ? OR LOWER(name) = ? OR ? = 'admin' OR ? = 'admin@consumerpoint.co.in'",
-        )
-        .get(clean, clean, clean, clean);
-      if (!admin) return null;
+        .prepare("SELECT * FROM admin_users WHERE LOWER(username) = ? OR LOWER(name) = ?")
+        .get(clean, clean);
+      if (!admin || !admin.password_hash) return null;
 
-      // Allow default password or verify hash
-      const isValid =
-        (password === "admin" || password === "Admin@CP2026!" || password === "admin123") ||
-        verifyPassword(password, admin.password_hash);
-
+      // STRICT: Verify password against salted PBKDF2 hash ONLY
+      // ALL hardcoded bypasses (admin, Admin@CP2026!, admin123) are REMOVED
+      const isValid = verifyPassword(password, admin.password_hash);
       if (!isValid) return null;
+
       return {
         id: admin.id,
         username: admin.username,
         name: admin.name,
         role: admin.role,
+        token_version: admin.token_version || 1,
       };
     },
 
-    authenticateTechnician(identifier, passwordOrPin) {
-      if (!identifier) return null;
-      const clean = identifier.trim();
-      let tech = null;
+    getAdminTokenVersion(adminId) {
+      if (!adminId) return null;
+      const row = db.prepare("SELECT token_version FROM admin_users WHERE id = ?").get(adminId);
+      return row ? (row.token_version || 1) : null;
+    },
 
+    revokeAdminSession(adminId) {
+      if (!adminId) return false;
+      return (
+        db
+          .prepare("UPDATE admin_users SET token_version = token_version + 1 WHERE id = ?")
+          .run(adminId).changes > 0
+      );
+    },
+
+    updateAdminPassword(adminId, currentPassword, newPassword) {
+      if (
+        !adminId ||
+        !currentPassword ||
+        !newPassword ||
+        typeof newPassword !== "string" ||
+        newPassword.length < 8
+      ) {
+        throw new Error("Invalid request. Password must be at least 8 characters.");
+      }
+      const admin = db.prepare("SELECT * FROM admin_users WHERE id = ?").get(adminId);
+      if (!admin || !verifyPassword(currentPassword, admin.password_hash)) {
+        throw new Error("Current password verification failed.");
+      }
+      const newHash = hashPassword(newPassword);
+      db.prepare(
+        "UPDATE admin_users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?",
+      ).run(newHash, adminId);
+      return true;
+    },
+
+    authenticateTechnician(identifier, passwordOrPin) {
+      if (
+        !identifier ||
+        typeof identifier !== "string" ||
+        !passwordOrPin ||
+        typeof passwordOrPin !== "string"
+      ) {
+        return null;
+      }
+      const clean = identifier.trim();
+      const cleanPass = passwordOrPin.trim();
+      if (!clean || !cleanPass) return null;
+
+      let tech = null;
       if (clean.toUpperCase().startsWith("UPTECH")) {
         tech = db.prepare("SELECT * FROM technicians WHERE id = ?").get(clean.toUpperCase());
       } else {
         const digits = clean.replace(/\D/g, "").slice(-10);
-        tech = db.prepare("SELECT * FROM technicians WHERE phone LIKE ?").get(`%${digits}`);
+        if (digits.length >= 10) {
+          tech = db.prepare("SELECT * FROM technicians WHERE phone LIKE ?").get(`%${digits}`);
+        }
       }
 
-      if (!tech) return null;
+      if (!tech || !tech.password_hash) return null;
+      if (tech.active_status !== "Active") return null;
 
-      // Default technician authentication: accepts '1234', last 4 digits of phone, or empty in dev
-      const lastFour = tech.phone.slice(-4);
-      if (
-        !passwordOrPin ||
-        passwordOrPin === "1234" ||
-        passwordOrPin === "tech123" ||
-        passwordOrPin === lastFour ||
-        passwordOrPin === tech.id
-      ) {
-        return tech;
-      }
-      return null;
+      // STRICT: Verify password against salted PBKDF2 hash ONLY
+      // ALL bypasses (empty, '1234', 'tech123', last 4 digits of phone, technician ID) are REMOVED
+      const isValid = verifyPassword(cleanPass, tech.password_hash);
+      if (!isValid) return null;
+
+      return {
+        id: tech.id,
+        name: tech.name,
+        phone: tech.phone,
+        base_pincode: tech.base_pincode,
+        home_area: tech.home_area,
+        skills: tech.skills,
+        service_type: tech.service_type,
+        daily_capacity: tech.daily_capacity,
+        availability: tech.availability,
+        active_status: tech.active_status,
+        notes: tech.notes,
+        token_version: tech.token_version || 1,
+      };
     },
 
     close() {

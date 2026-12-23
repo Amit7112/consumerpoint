@@ -32,7 +32,7 @@ export default function CategoryGuideView({ guide }: { guide: CategoryGuide }) {
           <Compass size={16} />
           INDEPENDENT PRE-PURCHASE GUIDE
         </div>
-        <h1>{guide.name} Buying Guide &amp; Technical Analysis</h1>
+        <h2>{guide.name} Buying Guide &amp; Technical Analysis</h2>
         <p className="category-guide-tagline">{guide.tagline}</p>
         <p className="category-guide-sub">{guide.shortDesc}</p>
       </div>

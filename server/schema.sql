@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS enquiries (
   id TEXT PRIMARY KEY,
   created_at TEXT NOT NULL,
   kind TEXT NOT NULL CHECK(kind IN ('contact', 'service', 'amc', 'partnership', 'career')),
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('Pending', 'In Progress', 'Completed', 'new', 'reviewing', 'closed')),
+  vertical TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK(status IN ('New', 'Pending', 'In Progress', 'Completed', 'Rejected', 'new', 'reviewing', 'closed')),
   ciphertext BLOB NOT NULL,
   iv BLOB NOT NULL,
   auth_tag BLOB NOT NULL,
@@ -32,6 +33,11 @@ CREATE TABLE IF NOT EXISTS technicians (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT NOT NULL,
+  password_hash TEXT,
+  token_version INTEGER NOT NULL DEFAULT 1,
+  temp_otp_hash TEXT,
+  temp_otp_expires TEXT,
+  temp_otp_attempts INTEGER NOT NULL DEFAULT 0,
   base_pincode TEXT NOT NULL DEFAULT '',
   home_area TEXT NOT NULL DEFAULT '',
   skills TEXT NOT NULL DEFAULT '',
@@ -115,5 +121,6 @@ CREATE TABLE IF NOT EXISTS admin_users (
   password_hash TEXT NOT NULL,
   name TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'admin',
+  token_version INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );

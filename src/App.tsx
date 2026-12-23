@@ -2,6 +2,9 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { BusinessProvider } from "./config";
 import Layout from "./components/Layout";
 import Home from "./pages/Home";
+import Sales from "./pages/Sales";
+import Service from "./pages/Service";
+import Installation from "./pages/Installation";
 import About from "./pages/About";
 import Products from "./pages/Products";
 import WarrantyGuide from "./pages/WarrantyGuide";
@@ -23,6 +26,9 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="sales" element={<Sales />} />
+            <Route path="service" element={<Service />} />
+            <Route path="installation" element={<Installation />} />
             <Route path="about" element={<About />} />
             <Route path="products" element={<Products />} />
             <Route path="buying-guides" element={<Navigate to="/products" replace />} />

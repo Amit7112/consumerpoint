@@ -620,7 +620,7 @@ export default function PinCodeChecker({
                             Thank you, <strong>{locFormName}</strong>! Your service request for{" "}
                             <strong>{locFormLocality}, {locFormDistrict}</strong> (PIN: <strong>{locFormPin}</strong>) has been recorded with Reference: <strong>{locFormSuccess}</strong>.
                           </p>
-                          <p style={{ margin: 0, fontSize: "13px", color: "#065f46" }}>
+                          <p style={{ margin: 0, fontSize: "15px", color: "#065f46" }}>
                             We'll review your location and get back to you promptly.
                           </p>
                           <div style={{ marginTop: "10px" }}>
@@ -761,7 +761,7 @@ export default function PinCodeChecker({
                                 type="submit"
                                 disabled={locFormLoading}
                                 className="button button-primary"
-                                style={{ padding: "9px 20px", fontSize: "13.5px" }}
+                                style={{ padding: "9px 20px", fontSize: "15px" }}
                               >
                                 {locFormLoading ? (
                                   <>

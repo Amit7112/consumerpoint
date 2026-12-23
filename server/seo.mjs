@@ -3,6 +3,18 @@ export const pageMetadata = {
     "Home Appliance Sales, Service & Installation",
     "Expert home appliance repair, installation and AMC services across Prayagraj, Bhadohi, Kaushambi, and Jaunpur. Verified technicians for AC, washing machine, refrigerator & TV repair.",
   ],
+  "/sales": [
+    "Appliance Sales & Pre-Purchase Discovery",
+    "Explore 12 home appliance and electrical categories, compare technologies, use our Interactive Buying Assistant, understand warranties, and submit a purchase enquiry with Consumer Point.",
+  ],
+  "/service": [
+    "Appliance Service, Repair, Complaints & AMC",
+    "Book doorstep appliance repair, submit service complaints, explore Annual Maintenance Contracts (AMC), verify PIN code coverage, and track service requests with Consumer Point.",
+  ],
+  "/installation": [
+    "Appliance Installation Services, Booking & Tracking",
+    "Book certified appliance installation, prepare electrical and plumbing points with our site-readiness checklist, review standard vs. material cost guidance, and track installation requests.",
+  ],
   "/about": [
     "About Us",
     "Meet Consumer Point, a customer-focused home-appliance business bringing sales, installation enquiries, service support, and maintenance together.",

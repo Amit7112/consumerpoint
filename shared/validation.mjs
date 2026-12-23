@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+export const enquiryVerticals = ["sales", "service", "installation"];
+export const deliveryStatuses = [
+  "Delivered",
+  "Delivery Scheduled",
+  "Not Purchased Yet",
+];
 export const enquiryTypes = [
   "Service Request",
   "Installation",
@@ -124,16 +130,30 @@ const schemas = {
   contact: z
     .object({
       ...common,
+      vertical: z.enum(enquiryVerticals).optional(),
       enquiryType: z.enum(enquiryTypes, { error: "Choose an enquiry type." }),
       category: optionalText(),
+      brandModel: optionalText(150),
       message,
     })
-    .strict(),
+    .strict()
+    .superRefine((data, context) => {
+      if (data.vertical === "sales" && !data.category) {
+        context.addIssue({
+          code: "custom",
+          path: ["category"],
+          message: "Choose an appliance category.",
+        });
+      }
+    }),
   service: z
     .object({
       ...common,
+      vertical: z.enum(enquiryVerticals).optional(),
       city: text("City", 2, 80),
       pin,
+      address: optionalText(300),
+      deliveryStatus: z.enum(deliveryStatuses).optional(),
       category,
       brandModel: optionalText(150),
       message,
@@ -152,7 +172,29 @@ const schemas = {
       contactMethod,
     })
     .strict()
-    .superRefine(requireContactEmail),
+    .superRefine((data, context) => {
+      requireContactEmail(data, context);
+      if (
+        (data.vertical === "service" || data.vertical === "installation") &&
+        String(data.address || "").trim().length < 5
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["address"],
+          message:
+            data.vertical === "installation"
+              ? "Complete installation address must be at least 5 characters."
+              : "Service address must be at least 5 characters.",
+        });
+      }
+      if (data.vertical === "installation" && !data.deliveryStatus) {
+        context.addIssue({
+          code: "custom",
+          path: ["deliveryStatus"],
+          message: "Select your appliance delivery status.",
+        });
+      }
+    }),
   amc: z
     .object({
       ...common,

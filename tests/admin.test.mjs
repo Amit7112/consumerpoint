@@ -16,6 +16,7 @@ test("Admin Panel & Customer Enquiry Management: 8 Core Features Verification", 
     production: false,
     siteUrl: "",
     allowedOrigins: [],
+    adminBootstrapPassword: "TestAdmin#2026!Secure",
   });
   const store = createStore(config);
   const { app, signToken } = createApp({ config, store, challengeMinAgeMs: 0 });
@@ -26,7 +27,7 @@ test("Admin Panel & Customer Enquiry Management: 8 Core Features Verification", 
     // -------------------------------------------------------------------------
     await t.test("Feature 1: Admin authentication and credentials", async () => {
       // 1. Valid admin credentials
-      const validAdmin = store.authenticateAdmin("admin", "Admin@CP2026!");
+      const validAdmin = store.authenticateAdmin("admin", "TestAdmin#2026!Secure");
       assert.ok(validAdmin, "Admin should authenticate with valid password");
       assert.equal(validAdmin.username, "admin");
       assert.equal(validAdmin.role, "admin");
@@ -36,7 +37,7 @@ test("Admin Panel & Customer Enquiry Management: 8 Core Features Verification", 
       assert.equal(invalidPass, null, "Invalid password must return null");
 
       // 3. Unknown username must be rejected
-      const unknownUser = store.authenticateAdmin("nonexistent", "Admin@CP2026!");
+      const unknownUser = store.authenticateAdmin("nonexistent", "TestAdmin#2026!Secure");
       assert.equal(unknownUser, null, "Unknown username must return null");
     });
 
@@ -233,6 +234,295 @@ test("Admin Panel & Customer Enquiry Management: 8 Core Features Verification", 
 
       assert.equal(result.sent, false);
       assert.equal(result.reason, "RESEND_API_KEY_NOT_SET");
+    });
+
+    // -------------------------------------------------------------------------
+    // FEATURE 9: Explicit Vertical Enquiry Persistence (Sales / Service / Installation)
+    // -------------------------------------------------------------------------
+    await t.test("Feature 9: Vertical enquiry submissions persist all new fields and vertical identifiers", async () => {
+      const server = app.listen(0, "127.0.0.1");
+      await new Promise((resolve) => server.once("listening", resolve));
+      const baseUrl = `http://127.0.0.1:${server.address().port}`;
+
+      const submitEnquiry = async (payload) => {
+        const tokRes = await fetch(`${baseUrl}/api/form-token`);
+        const { token } = await tokRes.json();
+        const res = await fetch(`${baseUrl}/api/enquiries`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, token, website: "" }),
+        });
+        return { status: res.status, data: await res.json() };
+      };
+
+      try {
+        // 1. Sales vertical (requires category, persists brandModel & vertical='sales')
+        const badSales = await submitEnquiry({
+          kind: "contact",
+          vertical: "sales",
+          data: {
+            name: "Ankit Tiwari",
+            phone: "9839011223",
+            email: "",
+            enquiryType: "Product Enquiry",
+            category: "",
+            brandModel: "Daikin 1.5T",
+            message: "Looking for 1.5 Ton inverter AC for 160 sq ft room.",
+            consent: true,
+          },
+        });
+        assert.equal(badSales.status, 422, "Sales vertical without category must fail validation");
+
+        const salesRes = await submitEnquiry({
+          kind: "contact",
+          vertical: "sales",
+          data: {
+            name: "Ankit Tiwari",
+            phone: "9839011223",
+            email: "",
+            enquiryType: "Product Enquiry",
+            category: "Air Conditioners",
+            brandModel: "Daikin 1.5T Inverter",
+            message: "Looking for 1.5 Ton inverter AC for 160 sq ft bedroom.",
+            consent: true,
+          },
+        });
+        assert.equal(salesRes.status, 201);
+        assert.equal(salesRes.data.vertical, "sales");
+        const salesStored = store.get(salesRes.data.reference);
+        assert.equal(salesStored.vertical, "sales");
+        assert.equal(salesStored.data.brandModel, "Daikin 1.5T Inverter");
+        assert.equal(salesStored.data.category, "Air Conditioners");
+
+        // 2. Service vertical (requires address, persists vertical='service')
+        const badService = await submitEnquiry({
+          kind: "service",
+          vertical: "service",
+          data: {
+            name: "Meena Kumari",
+            phone: "9839044556",
+            email: "",
+            city: "Prayagraj",
+            pin: "211003",
+            address: "",
+            category: "Washing Machines",
+            brandModel: "LG Front Load",
+            message: "Drum not spinning during rinse cycle.",
+            preferredDate: "",
+            contactMethod: "Phone",
+            consent: true,
+          },
+        });
+        assert.equal(badService.status, 422, "Service vertical without address must fail validation");
+
+        const serviceRes = await submitEnquiry({
+          kind: "service",
+          vertical: "service",
+          data: {
+            name: "Meena Kumari",
+            phone: "9839044556",
+            email: "",
+            city: "Prayagraj",
+            pin: "211003",
+            address: "24/B Civil Lines, Near Hanuman Mandir",
+            category: "Washing Machines",
+            brandModel: "LG Front Load 7kg",
+            message: "Drum not spinning during rinse cycle since yesterday.",
+            preferredDate: "",
+            contactMethod: "Phone",
+            consent: true,
+          },
+        });
+        assert.equal(serviceRes.status, 201);
+        assert.equal(serviceRes.data.vertical, "service");
+        const serviceStored = store.get(serviceRes.data.reference);
+        assert.equal(serviceStored.vertical, "service");
+        assert.equal(serviceStored.data.address, "24/B Civil Lines, Near Hanuman Mandir");
+
+        // 3. Installation vertical (requires deliveryStatus & complete address, persists vertical='installation')
+        const badInst = await submitEnquiry({
+          kind: "service",
+          vertical: "installation",
+          data: {
+            name: "Suresh Yadav",
+            phone: "9839077889",
+            email: "",
+            city: "Jaunpur",
+            pin: "222001",
+            address: "House 12, Line Bazar",
+            category: "Air Conditioners",
+            brandModel: "Voltas 1.5T",
+            message: "Second floor brick wall, 16A socket already installed.",
+            preferredDate: "",
+            contactMethod: "WhatsApp",
+            consent: true,
+          },
+        });
+        assert.equal(badInst.status, 422, "Installation vertical without deliveryStatus must fail validation");
+
+        const instRes = await submitEnquiry({
+          kind: "service",
+          vertical: "installation",
+          data: {
+            name: "Suresh Yadav",
+            phone: "9839077889",
+            email: "",
+            city: "Jaunpur",
+            pin: "222001",
+            address: "House 12, Line Bazar, Near Sadar Hospital",
+            deliveryStatus: "Delivered",
+            category: "Air Conditioners",
+            brandModel: "Voltas 1.5T 5-Star",
+            message: "Second floor brick wall, 16A socket already installed.",
+            preferredDate: "",
+            contactMethod: "WhatsApp",
+            consent: true,
+          },
+        });
+        assert.equal(instRes.status, 201);
+        assert.equal(instRes.data.vertical, "installation");
+        const instStored = store.get(instRes.data.reference);
+        assert.equal(instStored.vertical, "installation");
+        assert.equal(instStored.data.deliveryStatus, "Delivered");
+        assert.equal(instStored.data.address, "House 12, Line Bazar, Near Sadar Hospital");
+
+        // Verify listEnquiries exposes vertical and deliveryStatus
+        const listed = store.listEnquiries();
+        const listedInst = listed.find((e) => e.id === instRes.data.reference);
+        assert.ok(listedInst);
+        assert.equal(listedInst.vertical, "installation");
+        assert.equal(listedInst.deliveryStatus, "Delivered");
+
+        // 4. Admin Vertical Filtering, 5-Status Updates, Authorization & Per-Vertical CSV Exports
+        const admLogin = await fetch(`${baseUrl}/api/auth/admin/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: "admin", password: "TestAdmin#2026!Secure" }),
+        });
+        assert.equal(admLogin.status, 200);
+        const { token: adminToken } = await admLogin.json();
+
+        store.setTechnicianPassword("UPTECH0008", "TestTech#2026!Secure");
+        const techLogin = await fetch(`${baseUrl}/api/auth/technician/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier: "UPTECH0008", password: "TestTech#2026!Secure" }),
+        });
+        assert.equal(techLogin.status, 200);
+        const { token: techToken } = await techLogin.json();
+
+        // Authorization checks (401 unauthenticated, 403 technician token)
+        assert.equal((await fetch(`${baseUrl}/api/admin/enquiries`)).status, 401);
+        assert.equal(
+          (
+            await fetch(`${baseUrl}/api/admin/enquiries`, {
+              headers: { Authorization: `Bearer ${techToken}` },
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await fetch(`${baseUrl}/api/admin/enquiries/${salesRes.data.reference}/status`, {
+              method: "PATCH",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${techToken}`,
+              },
+              body: JSON.stringify({ status: "Completed" }),
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await fetch(`${baseUrl}/api/admin/export/enquiries?vertical=sales`, {
+              headers: { Authorization: `Bearer ${techToken}` },
+            })
+          ).status,
+          403,
+        );
+
+        // Vertical filtering via GET /api/admin/enquiries?vertical=...
+        const salesFiltered = await (
+          await fetch(`${baseUrl}/api/admin/enquiries?vertical=sales`, {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          })
+        ).json();
+        assert.ok(salesFiltered.items.some((e) => e.id === salesRes.data.reference));
+        assert.ok(salesFiltered.items.every((e) => e.vertical === "sales"));
+
+        const serviceFiltered = await (
+          await fetch(`${baseUrl}/api/admin/enquiries?vertical=service`, {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          })
+        ).json();
+        assert.ok(serviceFiltered.items.some((e) => e.id === serviceRes.data.reference));
+        assert.ok(serviceFiltered.items.every((e) => e.vertical === "service"));
+
+        const instFiltered = await (
+          await fetch(`${baseUrl}/api/admin/enquiries?vertical=installation`, {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          })
+        ).json();
+        assert.ok(instFiltered.items.some((e) => e.id === instRes.data.reference));
+        assert.ok(instFiltered.items.every((e) => e.vertical === "installation"));
+
+        const legacyFiltered = await (
+          await fetch(`${baseUrl}/api/admin/enquiries?vertical=legacy`, {
+            headers: { Authorization: `Bearer ${adminToken}` },
+          })
+        ).json();
+        assert.ok(legacyFiltered.items.every((e) => !e.vertical));
+        assert.ok(legacyFiltered.items.length >= 1, "Legacy enquiries without vertical remain accessible");
+
+        // Status updates across New, Pending, In Progress, Completed, Rejected
+        for (const nextStatus of ["New", "Pending", "In Progress", "Completed", "Rejected"]) {
+          const stRes = await fetch(`${baseUrl}/api/admin/enquiries/${salesRes.data.reference}/status`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${adminToken}`,
+            },
+            body: JSON.stringify({ status: nextStatus }),
+          });
+          assert.equal(stRes.status, 200, `Status ${nextStatus} should succeed`);
+          assert.equal(store.get(salesRes.data.reference).status, nextStatus);
+        }
+
+        // Invalid status rejected with 422
+        const badStatus = await fetch(`${baseUrl}/api/admin/enquiries/${salesRes.data.reference}/status`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify({ status: "BogusStatus" }),
+        });
+        assert.equal(badStatus.status, 422);
+
+        // Per-vertical CSV exports
+        const salesCsvRes = await fetch(`${baseUrl}/api/admin/export/enquiries?vertical=sales`, {
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        assert.equal(salesCsvRes.status, 200);
+        assert.match(salesCsvRes.headers.get("content-disposition"), /consumer-point-sales-enquiries\.csv/);
+        const salesCsv = await salesCsvRes.text();
+        assert.ok(salesCsv.includes(salesRes.data.reference));
+        assert.ok(!salesCsv.includes(instRes.data.reference), "Sales CSV must exclude installation records");
+
+        const instCsvRes = await fetch(`${baseUrl}/api/admin/export/enquiries?vertical=installation`, {
+          headers: { Authorization: `Bearer ${adminToken}` },
+        });
+        assert.equal(instCsvRes.status, 200);
+        assert.match(instCsvRes.headers.get("content-disposition"), /consumer-point-installation-enquiries\.csv/);
+        const instCsv = await instCsvRes.text();
+        assert.ok(instCsv.includes(instRes.data.reference));
+        assert.ok(instCsv.includes("Delivered"));
+        assert.ok(!instCsv.includes(salesRes.data.reference), "Installation CSV must exclude sales records");
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
     });
   } finally {
     store.close();

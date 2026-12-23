@@ -17,9 +17,8 @@ export function getConfig(overrides = {}) {
   const siteUrl = suppliedSiteUrl ? new URL(suppliedSiteUrl).origin : "";
   if (production && (!siteUrl || new URL(siteUrl).protocol !== "https:"))
     throw new Error("Production SITE_URL must be the verified HTTPS origin.");
-  const trustProxy = process.env.TRUST_PROXY_HOPS
-    ? Number(process.env.TRUST_PROXY_HOPS)
-    : false;
+  const rawTrustProxy = (process.env.TRUST_PROXY_HOPS || "").trim();
+  const trustProxy = rawTrustProxy ? Number(rawTrustProxy) : false;
   if (
     trustProxy !== false &&
     (!Number.isInteger(trustProxy) || trustProxy < 0 || trustProxy > 5)
@@ -28,6 +27,10 @@ export function getConfig(overrides = {}) {
       "TRUST_PROXY_HOPS must be the exact trusted proxy count, between 0 and 5.",
     );
   }
+  const isLocalSiteUrl =
+    !siteUrl || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(siteUrl);
+  const allowDevOtp =
+    !production && process.env.ALLOW_DEV_OTP === "true" && isLocalSiteUrl;
   const whatsapp = (process.env.BUSINESS_WHATSAPP || "").replace(/[\s+-]/g, "");
   if (whatsapp && !/^[1-9]\d{9,14}$/.test(whatsapp))
     throw new Error(
@@ -74,6 +77,7 @@ export function getConfig(overrides = {}) {
     siteUrl,
     retentionDays,
     trustProxy,
+    allowDevOtp,
     allowedOrigins: (process.env.ALLOWED_ORIGINS || "")
       .split(",")
       .map((value) => (value.trim() ? new URL(value.trim()).origin : ""))

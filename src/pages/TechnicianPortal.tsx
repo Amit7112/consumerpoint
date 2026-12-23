@@ -28,160 +28,6 @@ type TechnicianProfile = {
   active_status: "Active" | "Inactive";
 };
 
-const DEMO_TECHNICIANS: Record<string, TechnicianProfile> = {
-  UPTECH0008: {
-    id: "UPTECH0008",
-    name: "Mr. Abhishek Kaushal",
-    phone: "7052597047",
-    base_pincode: "222001",
-    home_area: "Jaunpur Core & Surrounding",
-    skills: "All home appliances & LED lights",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 10,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0005: {
-    id: "UPTECH0005",
-    name: "Mr. Rajesh Maurya",
-    phone: "8707217040",
-    base_pincode: "211003",
-    home_area: "Prayagraj Urban",
-    skills: "Home & Kitchen appliances, LED Lights, Washing Machines, Air Conditioners",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 7,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0004: {
-    id: "UPTECH0004",
-    name: "Mr. Chanchal Pandey",
-    phone: "6386565066",
-    base_pincode: "212217",
-    home_area: "Kaushambi & Sirathu",
-    skills: "Home & Kitchen appliances, LED Lights, Air Conditioners",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 6,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0003: {
-    id: "UPTECH0003",
-    name: "Mr. Arjun Singh",
-    phone: "7310584575",
-    base_pincode: "212201",
-    home_area: "Kaushambi / Bharwari",
-    skills: "Home & Kitchen appliances, LED Lights, Refrigerators",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 3,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0001: {
-    id: "UPTECH0001",
-    name: "Mr. Vikas Upadhyay",
-    phone: "7607865563",
-    base_pincode: "226012",
-    home_area: "Entire East & West UP",
-    skills: "LED Lights, BLDC Fan, Fans & Electrical Appliances",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 4,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0002: {
-    id: "UPTECH0002",
-    name: "Mr. Rahul Upadhyay",
-    phone: "9651369275",
-    base_pincode: "226012",
-    home_area: "Entire East & West UP",
-    skills: "LED Lights, BLDC Fan, Fans & Electrical Appliances",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 3,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0006: {
-    id: "UPTECH0006",
-    name: "Mr. Sonu",
-    phone: "8081345319",
-    base_pincode: "274201",
-    home_area: "East UP / Gorakhpur Zone",
-    skills: "Home & Kitchen appliances, LED Lights",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 7,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0007: {
-    id: "UPTECH0007",
-    name: "Mr. Dhiraj Pathak",
-    phone: "9810863934",
-    base_pincode: "211008",
-    home_area: "Prayagraj / Naini",
-    skills: "LED Lights, BLDC Fan",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 2,
-    availability: "Available",
-    active_status: "Active",
-  },
-  UPTECH0009: {
-    id: "UPTECH0009",
-    name: "Mr. Nikhil Pandey",
-    phone: "8382844564",
-    base_pincode: "222002",
-    home_area: "Shahganj & North Jaunpur",
-    skills: "All home appliances & LED lights",
-    service_type: "Repair, Installation, AMC",
-    daily_capacity: 10,
-    availability: "Available",
-    active_status: "Active",
-  },
-};
-
-const INITIAL_DEMO_JOBS: TechnicianJob[] = [
-  {
-    id: "JOB-2026-001",
-    job_date: new Date().toISOString().slice(0, 10),
-    created_at: new Date(Date.now() - 3600000).toISOString(),
-    customer_name: "Amitabh Srivastava",
-    customer_phone: "9839012345",
-    customer_email: "amitabh.sriv@gmail.com",
-    customer_pincode: "222001",
-    district: "Jaunpur",
-    locality: "Line Bazar, Jaunpur",
-    address: "House 45, Near Sadar Hospital",
-    appliance_category: "Air Conditioners",
-    service_type: "Repair",
-    problem_description: "Split AC cooling not working, indoor unit blower running normally.",
-    priority: "Urgent",
-    assignment_status: "Auto Assigned (Primary)",
-    job_status: "Assigned",
-    completion_date: null,
-    technician_remarks: "",
-  },
-  {
-    id: "JOB-2026-004",
-    job_date: new Date().toISOString().slice(0, 10),
-    created_at: new Date(Date.now() - 1800000).toISOString(),
-    customer_name: "Pooja Mishra",
-    customer_phone: "9125012388",
-    customer_email: "pooja.mishra88@gmail.com",
-    customer_pincode: "222002",
-    district: "Jaunpur",
-    locality: "Shahganj Purani Bazar",
-    address: "Near Post Office, Shahganj",
-    appliance_category: "LED Lights, BLDC Fan",
-    service_type: "Installation",
-    problem_description: "Installation of 4 BLDC ceiling fans with remote configuration.",
-    priority: "Normal",
-    assignment_status: "Auto Assigned (Primary)",
-    job_status: "In Progress",
-    completion_date: null,
-    technician_remarks: "Customer scheduled for afternoon. Transit in progress.",
-  },
-];
-
 type TechnicianJob = {
   id: string;
   job_date: string;
@@ -205,10 +51,24 @@ type TechnicianJob = {
 };
 
 export default function TechnicianPortal() {
-  const [token, setToken] = useState<string>(() => localStorage.getItem("cp_tech_token") || "");
+  const [token, setToken] = useState<string>(() => {
+    const saved = localStorage.getItem("cp_tech_token") || "";
+    if (saved.endsWith(".local")) {
+      localStorage.removeItem("cp_tech_token");
+      localStorage.removeItem("cp_tech_profile");
+      return "";
+    }
+    return saved;
+  });
   const [tech, setTech] = useState<TechnicianProfile | null>(() => {
-    const saved = localStorage.getItem("cp_tech_profile");
-    return saved ? JSON.parse(saved) : null;
+    const savedToken = localStorage.getItem("cp_tech_token") || "";
+    if (!savedToken || savedToken.endsWith(".local")) return null;
+    try {
+      const saved = localStorage.getItem("cp_tech_profile");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
   });
 
   // Login form states
@@ -254,11 +114,10 @@ export default function TechnicianPortal() {
         const data = await resJobs.json();
         setJobs(data.items || []);
       } else {
-        // Dev fallback if server restart pending
-        setJobs(INITIAL_DEMO_JOBS);
+        setActionMessage("Unable to load assigned jobs from server.");
       }
     } catch {
-      setJobs(INITIAL_DEMO_JOBS);
+      setActionMessage("Connection error: Unable to reach the service portal server.");
     } finally {
       setLoading(false);
     }
@@ -273,69 +132,52 @@ export default function TechnicianPortal() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoginError("");
+    if (!identifierInput.trim() || !passwordInput) {
+      setLoginError("Please enter your Technician ID/mobile number and password.");
+      return;
+    }
     setLoggingIn(true);
-    const cleanId = identifierInput.trim().toUpperCase();
 
     try {
       const res = await fetch("/api/auth/technician/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: identifierInput, password: passwordInput }),
+        body: JSON.stringify({ identifier: identifierInput.trim(), password: passwordInput }),
       });
       const data = await res.json().catch(() => null);
 
-      if (res.ok && data?.token) {
+      if (res.ok && data?.success && data?.token) {
         setToken(data.token);
         setTech(data.technician);
         localStorage.setItem("cp_tech_token", data.token);
         localStorage.setItem("cp_tech_profile", JSON.stringify(data.technician));
+        setPasswordInput("");
         return;
       }
 
-      // If backend was not restarted yet and returned 404
-      if (res.status === 404 || !data || data.message === "This endpoint does not exist.") {
-        const matched =
-          DEMO_TECHNICIANS[cleanId] ||
-          Object.values(DEMO_TECHNICIANS).find(
-            (t) => t.phone.endsWith(identifierInput.trim().slice(-10)),
-          );
-        if (matched) {
-          const localToken = `tech.${matched.id}.local`;
-          setToken(localToken);
-          setTech(matched);
-          localStorage.setItem("cp_tech_token", localToken);
-          localStorage.setItem("cp_tech_profile", JSON.stringify(matched));
-          setJobs(INITIAL_DEMO_JOBS);
-          return;
-        }
+      if (res.status === 404 || res.status >= 500 || !data) {
+        setLoginError("Authentication service is currently unavailable. Please try again shortly.");
+        return;
       }
 
-      setLoginError(data?.message || "Invalid Technician ID or mobile number.");
+      setLoginError(data.message || "Invalid Technician ID, mobile number, or password.");
     } catch {
-      // Local demo fallback if dev server is restarting or offline
-      const matched =
-        DEMO_TECHNICIANS[cleanId] ||
-        Object.values(DEMO_TECHNICIANS).find(
-          (t) => t.phone.endsWith(identifierInput.trim().slice(-10)),
-        );
-      if (matched) {
-        const localToken = `tech.${matched.id}.local`;
-        setToken(localToken);
-        setTech(matched);
-        localStorage.setItem("cp_tech_token", localToken);
-        localStorage.setItem("cp_tech_profile", JSON.stringify(matched));
-        setJobs(INITIAL_DEMO_JOBS);
-        return;
-      }
-      setLoginError("Unable to connect. Check technician ID or restart dev server.");
+      setLoginError("Unable to connect to the authentication server. Please check your connection and try again.");
     } finally {
       setLoggingIn(false);
     }
   }
 
   function handleLogout() {
+    if (token) {
+      fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    }
     setToken("");
     setTech(null);
+    setJobs([]);
     localStorage.removeItem("cp_tech_token");
     localStorage.removeItem("cp_tech_profile");
   }
@@ -348,17 +190,21 @@ export default function TechnicianPortal() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ availability }),
       });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setTech(data.technician);
+        setActionMessage(`Status updated to ${availability}`);
       } else {
-        setTech((prev) => (prev ? { ...prev, availability } : null));
+        const errData = await res.json().catch(() => null);
+        setActionMessage(errData?.message || "Failed to update availability status.");
       }
-      setActionMessage(`Status updated to ${availability}`);
       setTimeout(() => setActionMessage(""), 3000);
     } catch {
-      setTech((prev) => (prev ? { ...prev, availability } : null));
-      setActionMessage(`Status updated to ${availability}`);
+      setActionMessage("Connection error: Unable to update availability status.");
       setTimeout(() => setActionMessage(""), 3000);
     }
   }
@@ -371,59 +217,26 @@ export default function TechnicianPortal() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ action, remarks }),
       });
-      if (res.ok) {
-        loadTechData();
-      } else {
-        // Local state update
-        setJobs((prev) =>
-          prev.map((j) => {
-            if (j.id === jobId) {
-              if (action === "accept") return { ...j, job_status: "In Progress" };
-              if (action === "complete")
-                return {
-                  ...j,
-                  job_status: "Completed",
-                  completion_date: new Date().toISOString().slice(0, 10),
-                  technician_remarks: remarks || "Completed successfully.",
-                };
-              if (action === "reject") return { ...j, job_status: "Manual Assignment Required" };
-            }
-            return j;
-          }),
-        );
+      if (res.status === 401) {
+        handleLogout();
+        return;
       }
-      setActionMessage(
-        action === "accept"
-          ? "Job accepted and marked In Progress."
-          : action === "reject"
-            ? "Job declined and forwarded to manual assignment."
-            : "Job successfully marked as Completed!",
-      );
+      if (res.ok) {
+        await loadTechData();
+        setActionMessage(
+          action === "accept"
+            ? "Job accepted and marked In Progress."
+            : action === "reject"
+              ? "Job declined and forwarded to manual assignment."
+              : "Job successfully marked as Completed!",
+        );
+      } else {
+        const errData = await res.json().catch(() => null);
+        setActionMessage(errData?.message || "Failed to update job status.");
+      }
       setTimeout(() => setActionMessage(""), 4000);
     } catch {
-      setJobs((prev) =>
-        prev.map((j) => {
-          if (j.id === jobId) {
-            if (action === "accept") return { ...j, job_status: "In Progress" };
-            if (action === "complete")
-              return {
-                ...j,
-                job_status: "Completed",
-                completion_date: new Date().toISOString().slice(0, 10),
-                technician_remarks: remarks || "Completed successfully.",
-              };
-            if (action === "reject") return { ...j, job_status: "Manual Assignment Required" };
-          }
-          return j;
-        }),
-      );
-      setActionMessage(
-        action === "accept"
-          ? "Job accepted and marked In Progress."
-          : action === "reject"
-            ? "Job declined and forwarded to manual assignment."
-            : "Job successfully marked as Completed!",
-      );
+      setActionMessage("Connection error: Unable to update job status.");
       setTimeout(() => setActionMessage(""), 4000);
     }
   }
@@ -463,13 +276,14 @@ export default function TechnicianPortal() {
               />
             </div>
             <div className="tech-form-group">
-              <label>PIN / Password</label>
+              <label>Password</label>
               <input
                 type="password"
                 required
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Enter 4-digit PIN (default 1234)"
+                placeholder="Enter your password"
+                autoComplete="current-password"
                 className="tech-input"
               />
             </div>
@@ -477,12 +291,7 @@ export default function TechnicianPortal() {
               {loggingIn ? "Verifying..." : "Log In to Field Portal"}
             </button>
             <div className="tech-login-help">
-              <p>Demo Technician Credentials:</p>
-              <ul>
-                <li>ID: <code>UPTECH0008</code> (Abhishek Kaushal) &bull; PIN: <code>1234</code></li>
-                <li>ID: <code>UPTECH0005</code> (Rajesh Maurya) &bull; PIN: <code>1234</code></li>
-                <li>ID: <code>UPTECH0003</code> (Arjun Singh) &bull; PIN: <code>1234</code></li>
-              </ul>
+              <p>Forgot your password or need account activation? Contact Consumer Point operations to reset your technician credentials.</p>
             </div>
           </form>
         </div>

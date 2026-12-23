@@ -25,13 +25,15 @@ export function formatEnquiryForWhatsApp(
   reference?: string,
 ): string {
   const titles: Record<string, string> = {
+    sales: "Appliance Sales Enquiry",
     service: "Appliance Repair & Service Request",
+    installation: "Appliance Installation Request",
     amc: "Annual Maintenance Contract (AMC) Request",
     contact: "General Enquiry",
     partnership: "Brand / Business Partnership Enquiry",
   };
 
-  const title = titles[kind] || "Customer Enquiry";
+  const title = titles[data.vertical || kind] || titles[kind] || "Customer Enquiry";
   const lines: string[] = [
     `*CONSUMER POINT - ${title.toUpperCase()}*`,
     `━━━━━━━━━━━━━━━━━━━━━━━━━━`,
@@ -53,11 +55,17 @@ export function formatEnquiryForWhatsApp(
     const loc = [data.city, data.pin ? `(PIN: ${data.pin})` : ""].filter(Boolean).join(" ");
     lines.push(`📍 *Location:* ${loc}`);
   }
+  if (data.address) {
+    lines.push(`🏠 *Address:* ${data.address}`);
+  }
   if (data.category) {
     lines.push(`🛠️ *Appliance:* ${data.category}`);
   }
   if (data.brandModel) {
     lines.push(`🏷️ *Brand & Model:* ${data.brandModel}`);
+  }
+  if (data.deliveryStatus) {
+    lines.push(`🚚 *Delivery Status:* ${data.deliveryStatus}`);
   }
   if (data.plan) {
     lines.push(`📦 *AMC Plan:* ${data.plan}`);

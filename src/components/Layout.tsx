@@ -9,7 +9,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Brand } from "./Brand";
-import { navigation } from "../data";
+import { navigation, secondaryNavigation } from "../data";
 import { useBusiness, whatsappUrl } from "../config";
 import { RouteEffects } from "./UI";
 
@@ -37,7 +37,7 @@ function Header() {
           ))}
         </nav>
         <Link
-          to="/services#service-request"
+          to="/service#book-service"
           className="button button-primary header-cta"
         >
           <Wrench size={15} />
@@ -71,9 +71,19 @@ function Header() {
               <ArrowUpRight size={16} />
             </NavLink>
           ))}
+          {secondaryNavigation.map((item) => (
+            <NavLink
+              to={item.path}
+              key={item.path}
+              onClick={() => setOpen(false)}
+            >
+              {item.label}
+              <ArrowUpRight size={16} />
+            </NavLink>
+          ))}
           <Link
             className="button button-primary"
-            to="/services#service-request"
+            to="/service#book-service"
             onClick={() => setOpen(false)}
           >
             Request a Service
@@ -110,25 +120,33 @@ function Footer() {
                   <Link to={item.path}>{item.label}</Link>
                 </li>
               ))}
+              {secondaryNavigation.slice(0, 4).map((item) => (
+                <li key={item.path}>
+                  <Link to={item.path}>{item.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
           <div>
             <h3>Here to help</h3>
             <ul>
               <li>
-                <Link to="/services#service-request">Request a Service</Link>
+                <Link to="/service#book-service">Request a Service</Link>
+              </li>
+              <li>
+                <Link to="/installation#book-installation">Book Installation</Link>
               </li>
               <li>
                 <Link to="/amc-maintenance">AMC & Maintenance</Link>
               </li>
               <li>
-                <Link to="/service-locations">Service Locations</Link>
+                <Link to="/partnerships">Brand Partnerships</Link>
+              </li>
+              <li>
+                <Link to="/careers">Careers</Link>
               </li>
               <li>
                 <Link to="/faq">Frequently Asked Questions</Link>
-              </li>
-              <li>
-                <Link to="/contact">Contact Us</Link>
               </li>
             </ul>
           </div>
