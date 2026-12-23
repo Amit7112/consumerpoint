@@ -7,6 +7,8 @@ import {
   ArrowUpRight,
   MessageCircle,
   ArrowRight,
+  ShoppingBag,
+  Settings2,
 } from "lucide-react";
 import { Brand } from "./Brand";
 import { navigation } from "../data";
@@ -82,6 +84,19 @@ function Header() {
         </nav>
       )}
     </header>
+  );
+}
+
+function SectionSwitcher() {
+  const { pathname } = useLocation();
+  if (!["/sales", "/products", "/services", "/installation"].includes(pathname)) return null;
+  return (
+    <aside className="section-switcher" aria-label="Explore Consumer Point services">
+      <p className="section-switcher-label">EXPLORE</p>
+      <NavLink to="/sales" className={({ isActive }) => "section-switcher-link " + (isActive ? "active" : "")}><ShoppingBag size={18} /> Sales <ArrowUpRight size={15} /></NavLink>
+      <NavLink to="/services" className={({ isActive }) => "section-switcher-link " + (isActive ? "active" : "")}><Wrench size={18} /> Service <ArrowUpRight size={15} /></NavLink>
+      <NavLink to="/installation" className={({ isActive }) => "section-switcher-link " + (isActive ? "active" : "")}><Settings2 size={18} /> Installation <ArrowUpRight size={15} /></NavLink>
+    </aside>
   );
 }
 
