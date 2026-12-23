@@ -4,6 +4,7 @@ import Layout from "./components/Layout";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Products from "./pages/Products";
+import Sales from "./pages/Sales";
 import WarrantyGuide from "./pages/WarrantyGuide";
 import Services from "./pages/Services";
 import Installation from "./pages/Installation";
@@ -26,7 +27,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="about" element={<About />} />
             <Route path="products" element={<Products />} />
-            <Route path="sales" element={<Products />} />
+            <Route path="sales" element={<Sales />} />
             <Route path="buying-guides" element={<Navigate to="/products" replace />} />
             <Route path="warranty-guide" element={<WarrantyGuide />} />
             <Route path="services" element={<Services />} />
