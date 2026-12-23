@@ -29,10 +29,12 @@ import {
 
 export const navigation = [
   { label: "Home", path: "/" },
+  { label: "Sales", path: "/sales" },
+  { label: "Service", path: "/services" },
+  { label: "Installation", path: "/installation" },
   { label: "Buying Guides", path: "/products" },
   { label: "Warranty Guide", path: "/warranty-guide" },
   { label: "About Us", path: "/about" },
-  { label: "Services", path: "/services" },
   { label: "AMC Plans", path: "/amc-maintenance" },
   { label: "Service Locations", path: "/service-locations" },
   { label: "Reviews", path: "/feedback" },
@@ -77,7 +79,7 @@ export const coreServices = [
     description:
       "The right appliances for your home, your needs, and your budget.",
     icon: ShoppingBag,
-    path: "/products",
+    path: "/sales",
     number: "01",
   },
   {
@@ -93,7 +95,7 @@ export const coreServices = [
     description:
       "A smooth start with appliance installation and setup coordination.",
     icon: Settings2,
-    path: "/services?type=Installation#service-request",
+    path: "/installation#installation-request",
     number: "03",
   },
   {
