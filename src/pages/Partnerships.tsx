@@ -7,7 +7,6 @@ import {
   FileBarChart,
   MapPin,
   Info,
-  Handshake,
 } from "lucide-react";
 import { ButtonLink, Reveal, SectionHeading, SEO } from "../components/UI";
 import EnquiryForm from "../components/EnquiryForm";
@@ -94,9 +93,8 @@ export default function Partnerships() {
               <span>with Consumer Point.</span>
             </h1>
             <p>
-              We partner with appliance brands, manufacturers, distributors, dealers,
-              and service organizations to coordinate installation, maintenance, and
-              after-sales service operations. Let's build a stronger service network together.
+              Partner with Consumer Point to coordinate installation, maintenance, and after-sales
+              service for appliance brands, distributors, and dealers.
             </p>
             <ButtonLink to="/partnerships#partnership-enquiry">
               Discuss a Partnership
@@ -129,8 +127,7 @@ export default function Partnerships() {
               eyebrow="COLLABORATION OPPORTUNITIES"
               title="Let's Explore a Business Partnership."
             >
-              Tailored after-sales infrastructure for brands, distributors, and retailers.
-              We start by understanding your scope, territories, and service expectations.
+              After-sales coordination tailored to your territories, scope, and service expectations.
             </SectionHeading>
           </Reveal>
           <div className="capability-grid">
@@ -171,21 +168,9 @@ export default function Partnerships() {
               starts here.
             </h2>
             <p>
-              Share your business, required territories, and expected monthly
-              volumes. These details help establish whether the proposed scope
-              and operating requirements are a suitable fit.
+              Share your business, target territories, and expected monthly volumes so we can
+              evaluate fit and commercial terms.
             </p>
-            <div className="form-help">
-              <Handshake size={24} />
-              <div>
-                <h3>Built on mutual clarity.</h3>
-                <p>
-                  Territories, expected volumes, escalation processes,
-                  reporting, commercial terms, and responsibilities are
-                  discussed before any commitment.
-                </p>
-              </div>
-            </div>
             <div className="form-help">
               <Info size={22} />
               <div>

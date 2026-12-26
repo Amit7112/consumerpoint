@@ -69,8 +69,7 @@ export default function Locations() {
         eyebrow="Service Locations & Network"
         title="Check service availability in your area."
       >
-        Serving 430+ post office locations and PIN codes across Prayagraj,
-        Bhadohi, Kaushambi, and Jaunpur. Enter your 6-digit PIN code below for instant confirmation.
+        Serving 430+ post office locations across 45 PIN codes in Prayagraj, Kaushambi, and Jaunpur.
       </PageHero>
 
       {/* Main PIN Code Availability Checker & Directory Section */}
@@ -181,19 +180,16 @@ export default function Locations() {
             <h2>
               Your location.
               <br />
-              Your appliance.
-              <br />A confirmed next step.
+              A confirmed next step.
             </h2>
             <p>
-              Service coverage can vary by appliance type, brand, spare part availability,
-              and technician schedule. An area listing confirms our service reach.
+              Coverage depends on appliance type, spare parts, and technician schedule.
             </p>
             <CheckList
               items={[
-                "Enter your exact 6-digit PIN code for instant verification.",
-                "View related head offices and sub-district post offices.",
-                "Click 'Enquire on WhatsApp' for rapid confirmation with our coordination desk.",
-                "Transparent diagnostic charges agreed before any visit.",
+                "Enter your 6-digit PIN code for instant lookup.",
+                "Browse post offices by district.",
+                "Confirm availability and charges before any visit.",
               ]}
             />
           </div>

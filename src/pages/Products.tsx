@@ -80,9 +80,8 @@ export default function Products() {
           </>
         }
       >
-        Consumer Point is your independent pre-purchase appliance and lifecycle care partner. We help you understand appliance
-        technologies, verify room and electrical requirements, decode manufacturer warranties, and select
-        the exact specifications suited to your family before you spend a single rupee.
+        Understand appliance technologies, check room and electrical requirements, and verify
+        warranty terms across 12 categories before you buy.
       </PageHero>
 
       {/* Category Selection Carousel / Grid */}
@@ -96,8 +95,7 @@ export default function Products() {
               </p>
               <h2>Select an Appliance to View its Complete Buying Guide</h2>
               <p className="subtext">
-                Every category includes 4 mandatory sections: Know Your Product, Pre-Purchase Checklist,
-                Interactive Recommendation Assistant, and Know Your Warranty.
+                Includes product types, pre-purchase checklists, recommendation assistant, and warranty terms.
               </p>
             </div>
 
@@ -171,8 +169,7 @@ export default function Products() {
               </span>
               <h2>Confused by Inverter PCB or Compressor Warranty Clauses?</h2>
               <p>
-                Visit our dedicated Warranty Education Center to understand manufacturer terms,
-                authorized installation rules, and how to verify your coverage before signing the receipt.
+                Visit our Warranty Center to understand OEM terms, installation rules, and exclusions.
               </p>
             </div>
             <Link to="/warranty-guide" className="button button-primary strip-btn">
@@ -187,10 +184,8 @@ export default function Products() {
         <div className="notice catalog-notice" style={{ marginTop: "30px", marginBottom: "30px" }}>
           <Info size={19} />
           <p>
-            Consumer Point is an independent consumer guidance and after-sales service network. Product
-            specifications and warranty structures are compiled from official manufacturer documentation
-            and industry standards. Always verify specific model details against the printed manufacturer
-            brochure and warranty certificate before purchase.
+            Specifications and warranty terms are compiled from manufacturer documentation. Always
+            verify exact model details against the printed brochure and warranty card before purchase.
           </p>
         </div>
       </div>

@@ -52,8 +52,7 @@ export default function WarrantyGuide() {
           </>
         }
       >
-        A 10-year compressor sticker does not mean 10 years of free repairs. Understand what is
-        actually protected, what voids a warranty, and how to verify your coverage before payment.
+        Understand what is covered, what voids a warranty, and how to verify terms before paying.
       </PageHero>
 
       {/* Educational Foundation */}
@@ -67,9 +66,7 @@ export default function WarrantyGuide() {
                 </div>
                 <h3>1. Comprehensive Warranty</h3>
                 <p>
-                  Covers all mechanical, electrical, and cooling components for a fixed initial period
-                  (typically 1 or 2 years). Plastic accessories, light bulbs, and physical cracks are
-                  always excluded.
+                  Covers mechanical, electrical, and cooling parts for 1–2 years. Plastic parts, bulbs, and physical damage are excluded.
                 </p>
                 <span className="warranty-pill green">Standard: 1–2 Years</span>
               </div>
@@ -80,9 +77,7 @@ export default function WarrantyGuide() {
                 </div>
                 <h3>2. Component Warranty</h3>
                 <p>
-                  Applies ONLY to a single major mechanical component (Compressor, Inverter Motor, or
-                  Magnetron). It does NOT cover the circuit board (PCB), refrigerant gas recharge, or
-                  technician visit fees after Year 1.
+                  Covers ONLY one major part (Compressor, Motor, or Magnetron) — not PCBs, gas refills, or visit fees after Year 1.
                 </p>
                 <span className="warranty-pill amber">Part-Only Coverage: 5–10 Years</span>
               </div>
@@ -91,11 +86,11 @@ export default function WarrantyGuide() {
                 <div className="warranty-icon-wrap info">
                   <FileText size={26} />
                 </div>
-                <h3>3. Extended Warranty vs Consumer Point AMC</h3>
+                <h3>3. OEM Warranty vs AMC</h3>
                 <p>
-                  <strong>Manufacturer Warranty:</strong> Handled by official OEM brand service centers.
+                  <strong>OEM Warranty:</strong> Brand service centers.
                   <br />
-                  <strong>Consumer Point AMC:</strong> Independent preventive maintenance contracts providing scheduled deep cleaning, priority local technician dispatch, and diagnostic accountability across Prayagraj, Bhadohi, Kaushambi, and Jaunpur.
+                  <strong>Consumer Point AMC:</strong> Scheduled maintenance and priority local support across Prayagraj, Kaushambi, and Jaunpur.
                 </p>
                 <span className="warranty-pill blue">Clear Distinction</span>
               </div>
@@ -115,9 +110,7 @@ export default function WarrantyGuide() {
               </p>
               <h2>Select an Appliance to Inspect True Warranty Terms</h2>
               <p className="subtext">
-                Terms compiled from major manufacturer standards across India (LG, Samsung, Daikin,
-                Whirlpool, IFB, Voltas, Havells, etc.). Always verify against the specific model's
-                printed warranty card.
+                Compiled from major Indian OEM standards. Always verify against your model's printed warranty card.
               </p>
             </div>
 

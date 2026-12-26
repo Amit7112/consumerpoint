@@ -1,4 +1,4 @@
-import { Info, ShieldCheck } from "lucide-react";
+import { Info } from "lucide-react";
 import { detailedServices } from "../data";
 import { ButtonLink, CheckList, PageHero, Reveal, SEO } from "../components/UI";
 import EnquiryForm from "../components/EnquiryForm";
@@ -19,7 +19,7 @@ export default function Services() {
           </>
         }
       >
-        Expert doorstep repair and professional installation for your essential home appliances across Prayagraj, Bhadohi, Kaushambi, and Jaunpur. Share what you need and our verified technicians will confirm the right next step.
+        Doorstep repair and installation for home appliances across Prayagraj, Kaushambi, and Jaunpur. Availability and estimates are confirmed before work begins.
       </PageHero>
       <section className="section">
         <div className="container">
@@ -59,7 +59,7 @@ export default function Services() {
               <div className="services-amc-text">
                 <h2>Looking for long-term care? Protect with AMC.</h2>
                 <p>
-                  Get scheduled seasonal inspections, priority emergency response, genuine replacement parts, and total peace of mind for your ACs, refrigerators, and washing machines.
+                  Get scheduled seasonal inspections, priority response, and brand-compatible parts for your ACs, refrigerators, and washing machines.
                 </p>
               </div>
               <ButtonLink to="/amc-maintenance" className="services-amc-btn">
@@ -82,20 +82,8 @@ export default function Services() {
               needs attention.
             </h2>
             <p>
-              Share your appliance details and location. Your enquiry will be
-              recorded securely so the team can review your requirements.
+              Share your appliance details and PIN code. Availability, inspection charges, and scope are confirmed before booking.
             </p>
-            <div className="form-help">
-              <ShieldCheck size={23} />
-              <div>
-                <h3>Clear details. No surprises.</h3>
-                <p>
-                  No appointment is confirmed by this form. Availability,
-                  inspection charges, repair scope, and any parts are discussed
-                  before you agree to proceed.
-                </p>
-              </div>
-            </div>
           </Reveal>
           <EnquiryForm kind="service" />
         </div>

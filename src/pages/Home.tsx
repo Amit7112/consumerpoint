@@ -4,15 +4,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Quote,
-  Settings2,
-  ShieldCheck,
   Star,
-  Wrench,
-  Compass,
-  Sparkles,
   Zap,
-  SlidersHorizontal,
-  ShieldAlert,
   Wind,
   Refrigerator,
   WashingMachine,
@@ -86,39 +79,6 @@ const homeCategories = [
   { id: "home-electrical-wiring", name: "Home Electrical Planning", icon: HomeIcon, short: "Conduits, Gauges, DB & Point Planning", image: "/images/electrical-wiring.webp" },
 ];
 
-const brandDifferentiators = [
-  {
-    icon: Compass,
-    title: "1. Consumer-First Buying Guidance",
-    desc: "Independent, transparent advice. We never push a product merely because it is expensive, heavily advertised, or offers high dealer commissions.",
-  },
-  {
-    icon: Zap,
-    title: "2. Technology & Engineering Clarity",
-    desc: "Demystifying inverter compressors, dual rotary chambers, BLDC motors, direct cool vs frost-free, and OLED vs QLED so you understand what you are paying for.",
-  },
-  {
-    icon: SlidersHorizontal,
-    title: "3. Practical Pre-Purchase Checklists",
-    desc: "Preventing costly mistakes: measuring doorway widths, verifying 16A earthing sockets, testing tap water pressure, and checking wall load strength before delivery.",
-  },
-  {
-    icon: Sparkles,
-    title: "4. Need-Based Product Recommendations",
-    desc: "Tailored specification sheets shaped around your family size, room environment, and realistic usage rather than speculative marketing hype.",
-  },
-  {
-    icon: ShieldAlert,
-    title: "5. Real Warranty Transparency",
-    desc: "Unmasking the truth behind 10-year compressor badges: what happens to the inverter PCB, labour fees after Year 1, and critical warranty exclusions.",
-  },
-  {
-    icon: Wrench,
-    title: "6. Complete Lifecycle & After-Sales Care",
-    desc: "From pre-purchase advice to certified doorstep installation, emergency breakdown repairs, and long-term preventive AMC maintenance.",
-  },
-];
-
 export default function Home() {
   const reduced = useReducedMotion();
   return (
@@ -145,33 +105,66 @@ export default function Home() {
         <div className="container hero-inner">
           <motion.div
             className="hero-copy"
-            initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
+            initial={reduced ? false : "hidden"}
+            animate="visible"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: { staggerChildren: 0.09, delayChildren: 0.08 },
+              },
+            }}
           >
-            <p className="hero-eyebrow">
+            <motion.p
+              className="hero-eyebrow"
+              variants={{
+                hidden: { opacity: 0, y: 14 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
+              }}
+            >
               <span />
               YOUR PRE-PURCHASE &amp; AFTER-SALES APPLIANCE PARTNER
-            </p>
-            <p className="hero-brand">
+            </motion.p>
+            <motion.p
+              className="hero-brand"
+              variants={{
+                hidden: { opacity: 0, y: 16 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
+              }}
+            >
               Consumer Point<span>.</span>
-            </p>
-            <h1>
+            </motion.p>
+            <motion.h1
+              variants={{
+                hidden: { opacity: 0, y: 18 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: "easeOut" } },
+              }}
+            >
               Don't Just Buy an Appliance.
               <br />
               Buy the <span>Right Appliance.</span>
-            </h1>
-            <p className="hero-description">
-              Understand appliance technologies before you invest, learn what to inspect before buying,
-              decode manufacturer warranty terms, and select the right specifications for your home —
-              backed by certified doorstep installation, expert repairs, and Comprehensive AMC maintenance.
-            </p>
-            <div className="button-group">
+            </motion.h1>
+            <motion.p
+              className="hero-description"
+              variants={{
+                hidden: { opacity: 0, y: 16 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
+              }}
+            >
+              Compare appliance technologies, check site readiness, and understand real warranty
+              terms — backed by doorstep installation, repairs, and AMC maintenance.
+            </motion.p>
+            <motion.div
+              className="button-group"
+              variants={{
+                hidden: { opacity: 0, y: 14 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: "easeOut" } },
+              }}
+            >
               <ButtonLink to="/partnerships">Partner With Us</ButtonLink>
               <ButtonLink to="/products#interactive-assistant" secondary light>
                 Find the Right Appliance
               </ButtonLink>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
         <div className="hero-bottom-line" />
@@ -183,16 +176,10 @@ export default function Home() {
           <Reveal>
             <SectionHeading
               eyebrow="THREE DEDICATED VERTICALS"
-              title={
-                <>
-                  Sales, Service &amp; Installation —
-                  <br className="desktop-break" /> Choose What You Need Today.
-                </>
-              }
+              title="Sales, Service & Installation"
               center
             >
-              One unified Consumer Point platform built around your appliance lifecycle: smart
-              product selection, dependable doorstep repairs, and certified setup.
+              Choose what you need today across our unified appliance lifecycle platform.
             </SectionHeading>
           </Reveal>
 
@@ -235,17 +222,11 @@ export default function Home() {
         <div className="container">
           <Reveal>
             <SectionHeading
-              eyebrow="BEFORE YOU SPEND A SINGLE RUPEE"
-              title={
-                <>
-                  How Consumer Point Helps You
-                  <br className="desktop-break" /> Make the Smarter Decision.
-                </>
-              }
+              eyebrow="BEFORE YOU BUY"
+              title="How We Help You Choose Right"
               center
             >
-              Most consumers regret an appliance purchase due to poor sizing, unexpected power bills, or
-              disputed warranty claims. Here is how we ensure you get it right the first time.
+              Practical technical guidance so you avoid wrong sizing, high power bills, and warranty surprises.
             </SectionHeading>
           </Reveal>
 
@@ -253,32 +234,32 @@ export default function Home() {
             <div className="pillar-item-card">
               <span className="pillar-num">01</span>
               <h3>Understand Technologies</h3>
-              <p>Compare Inverter vs Dual Inverter, BLDC motors, 100% copper coils, and display panels without confusing marketing jargon.</p>
+              <p>Compare inverter compressors, BLDC motors, copper coils, and display panels without jargon.</p>
             </div>
             <div className="pillar-item-card">
               <span className="pillar-num">02</span>
               <h3>Pre-Purchase Checklists</h3>
-              <p>Verify door clearance widths, 16A earthing points, overhead water pressure, and wall strength before placing an order.</p>
+              <p>Verify doorway clearance, 16A earthing points, water pressure, and wall strength before delivery.</p>
             </div>
             <div className="pillar-item-card">
               <span className="pillar-num">03</span>
-              <h3>Evaluate True Running Costs</h3>
-              <p>Calculate realistic annual electricity consumption across BEE star ratings rather than assuming high star ratings always save money.</p>
+              <h3>True Running Costs</h3>
+              <p>Estimate real annual electricity bills across BEE star ratings before you buy.</p>
             </div>
             <div className="pillar-item-card">
               <span className="pillar-num">04</span>
-              <h3>Need-Based Recommendations</h3>
-              <p>Specification profiles shaped strictly around your household size and daily usage — never pushed for sales commission.</p>
+              <h3>Need-Based Sizing</h3>
+              <p>Recommendations matched to your family size, room dimensions, and daily usage.</p>
             </div>
             <div className="pillar-item-card">
               <span className="pillar-num">05</span>
-              <h3>Decode True Warranty Terms</h3>
-              <p>Understand the difference between 10-year motor promises and 1-year PCB reality, plus exclusions that void your protection.</p>
+              <h3>Real Warranty Terms</h3>
+              <p>Know comprehensive vs. component coverage, PCB exclusions, and claim rules.</p>
             </div>
             <div className="pillar-item-card">
               <span className="pillar-num">06</span>
-              <h3>After-Sales Installation &amp; Care</h3>
-              <p>Seamless transition from purchase decision to verified doorstep installation, diagnostic repairs, and preventive AMC support.</p>
+              <h3>Installation &amp; Care</h3>
+              <p>Seamless doorstep setup, fault diagnosis, and preventive AMC support.</p>
             </div>
           </div>
         </div>
@@ -299,14 +280,9 @@ export default function Home() {
           <Reveal className="section-heading-row">
             <SectionHeading
               eyebrow="APPLIANCE BUYING GUIDES"
-              title={
-                <>
-                  Comprehensive Pre-Purchase Guides
-                  <br className="desktop-break" /> for Every Household Appliance.
-                </>
-              }
+              title="Buying Guides by Category"
             >
-              Select any category to inspect variants, technical specifications, buying checklists, and verified warranty conditions.
+              Inspect variants, technical specs, checklists, and warranty terms across all 12 categories.
             </SectionHeading>
             <ArrowLink to="/products">View All Buying Guides</ArrowLink>
           </Reveal>
@@ -352,54 +328,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* WHY CHOOSE CONSUMER POINT? */}
-      <section className="section why-consumer-point-section">
-        <div className="container">
-          <Reveal>
-            <div className="differentiation-header">
-              <p className="eyebrow">
-                <span />
-                WHY CHOOSE CONSUMER POINT?
-              </p>
-              <h2>"Your Money. Your Choice. Our Guidance."</h2>
-              <p className="differentiation-sub">
-                Consumer Point is not just another appliance sales or service website. We are your
-                complete appliance partner — combining unbiased pre-purchase buying guidance with
-                certified doorstep installation, reliable repair services, and Comprehensive AMC maintenance.
-              </p>
-            </div>
-
-            <div className="differentiators-grid">
-              {brandDifferentiators.map((item, idx) => {
-                const Icon = item.icon;
-                return (
-                  <div className="diff-card" key={idx}>
-                    <div className="diff-icon-wrap">
-                      <Icon size={24} />
-                    </div>
-                    <h3>{item.title}</h3>
-                    <p>{item.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="differentiation-footer-quote">
-              <p>
-                "We don't manufacture appliances. We don't push slow-moving inventory. Our only incentive
-                is ensuring that when an appliance enters your home, it serves your family reliably."
-              </p>
-              <div className="diff-actions">
-                <ButtonLink to="/products">Browse All Buying Guides</ButtonLink>
-                <ButtonLink to="/warranty-guide" secondary light>
-                  Explore Warranty Center
-                </ButtonLink>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
       {/* Compact 7 Customer-Support Services Overview */}
       <section className="section why-home-compact" id="why-consumer-point-compact">
         <div className="container">
@@ -407,11 +335,11 @@ export default function Home() {
             <div className="text-center section-heading">
               <p className="eyebrow">
                 <span />
-                COMPLETE SUPPORT LIFECYCLE
+                WHY CONSUMER POINT
               </p>
               <h2>Why Consumer Point?</h2>
               <p className="section-description">
-                Seven dedicated customer services designed to help you make informed decisions before buying, and ensure hassle-free ownership for years after.
+                Seven support pillars covering pre-purchase clarity, site readiness, and after-sales care.
               </p>
             </div>
           </Reveal>
@@ -436,68 +364,8 @@ export default function Home() {
 
           <Reveal className="why-compact-cta text-center">
             <ButtonLink to="/about#why-consumer-point">
-              Explore Full 7-Point Advisory on About Us
+              Read Full Details on About Us
             </ButtonLink>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* After-Sales Care & Support Section */}
-      <section className="home-quick-services">
-        <div className="container">
-          <Reveal className="quick-services-inner">
-            <div className="quick-services-header">
-              <p className="eyebrow">
-                <span />
-                BEYOND THE PURCHASE
-              </p>
-              <h2>Installation, Repair &amp; Annual Maintenance Support</h2>
-              <p className="quick-services-sub">
-                Once you make the right choice, our certified network delivers professional setup, genuine spare parts, and long-term maintenance.
-              </p>
-            </div>
-
-            <div className="quick-services-grid">
-              <div className="quick-service-item">
-                <div className="quick-service-icon">
-                  <Settings2 size={22} strokeWidth={1.75} />
-                </div>
-                <h3>Installation &amp; Setup</h3>
-                <p>
-                  Certified wall-mounting, safe 16A electrical connections, water inlet plumbing, and comprehensive operational checks.
-                </p>
-              </div>
-
-              <div className="quick-service-item">
-                <div className="quick-service-icon">
-                  <Wrench size={22} strokeWidth={1.75} />
-                </div>
-                <h3>Doorstep Repair &amp; Diagnostics</h3>
-                <p>
-                  Accurate fault finding with genuine brand-compatible replacement parts and transparent diagnostic accountability.
-                </p>
-              </div>
-
-              <div className="quick-service-item">
-                <div className="quick-service-icon">
-                  <ShieldCheck size={22} strokeWidth={1.75} />
-                </div>
-                <h3>Preventive Maintenance &amp; AMC</h3>
-                <p>
-                  Seasonal AC jet servicing, washing machine descaling, and Annual Maintenance Contracts for complete peace of mind.
-                </p>
-              </div>
-            </div>
-
-            <div className="quick-services-action">
-              <ButtonLink to="/services">View All Services</ButtonLink>
-              <ButtonLink to="/amc-maintenance" secondary light>
-                Explore AMC Plans
-              </ButtonLink>
-              <ButtonLink to="/services#service-request" secondary light>
-                Request a Service
-              </ButtonLink>
-            </div>
           </Reveal>
         </div>
       </section>
@@ -513,7 +381,7 @@ export default function Home() {
                 className="text-link"
                 style={{ justifyContent: "center", fontSize: "14px", fontWeight: 600 }}
               >
-                Browse complete directory of 430+ locations &amp; post offices across Prayagraj, Bhadohi, Kaushambi &amp; Jaunpur
+                Browse 430+ locations across 45 PIN codes in Prayagraj, Kaushambi &amp; Jaunpur
                 <ArrowUpRight size={16} />
               </Link>
             </div>
@@ -532,18 +400,15 @@ export default function Home() {
                     <Star key={s} size={15} className="star-gold" fill="#f59e0b" strokeWidth={0} />
                   ))}
                 </div>
-                <span className="home-score-num">4.9 / 5.0</span>
+                <span className="home-score-num">4.8 / 5.0</span>
                 <span className="home-rating-divider" />
                 <span className="home-score-text">
                   <span className="verified-live-dot" />
-                  Verified Consumer Experiences
+                  Customer Feedback
                 </span>
               </div>
-              <p className="eyebrow">HONEST GUIDANCE. TRUSTED SERVICE.</p>
+              <p className="eyebrow">CUSTOMER REVIEWS</p>
               <h2>Guidance you can rely on. Service you can trust.</h2>
-              <p className="home-feedback-sub">
-                See how Consumer Point helps families avoid purchasing blunders, select optimal appliances, and enjoy dependable doorstep care.
-              </p>
             </div>
 
             <div className="home-testimonials-grid">

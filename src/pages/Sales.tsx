@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
-  ShieldCheck,
-  ShoppingBag,
   Wind,
   Refrigerator,
   WashingMachine,
@@ -67,9 +65,7 @@ export default function Sales() {
           </>
         }
       >
-        Don't just buy an appliance — buy the right one for your home, power supply, and budget.
-        Compare technologies across 12 categories, get tailored sizing recommendations, and connect
-        with our team for purchase consultation.
+        Compare technologies across 12 categories, get sizing recommendations, and connect with our team before you buy.
       </PageHero>
 
       <section className="section" id="categories">
@@ -170,29 +166,10 @@ export default function Sales() {
               the right model?
             </h2>
             <p>
-              Share the appliance category, household requirements, and your location. Our team
-              will review your needs and help you evaluate suitable options before purchase.
+              Share your appliance category, household needs, and location. Availability, suitability,
+              and pricing are discussed transparently before any order. Already bought? Book{" "}
+              <Link to="/installation">Installation</Link>.
             </p>
-            <div className="form-help">
-              <ShoppingBag size={23} />
-              <div>
-                <h3>Unbiased pre-purchase support</h3>
-                <p>
-                  Availability, model suitability, installation requirements, and final pricing are
-                  always discussed transparently before any order is agreed.
-                </p>
-              </div>
-            </div>
-            <div className="form-help" style={{ marginTop: 14 }}>
-              <ShieldCheck size={23} />
-              <div>
-                <h3>Already bought an appliance?</h3>
-                <p>
-                  Need site inspection or setup? Visit our{" "}
-                  <Link to="/installation">Installation vertical</Link> to prepare and book setup.
-                </p>
-              </div>
-            </div>
           </Reveal>
           <EnquiryForm kind="contact" vertical="sales" />
         </div>

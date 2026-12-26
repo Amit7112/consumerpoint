@@ -47,17 +47,16 @@ export default function Contact() {
       />
       <PageHero
         eyebrow="Contact Us"
-        title="A conversation can make all the difference."
+        title="Get in touch with Consumer Point."
       >
-        An appliance question, a service requirement, or a business idea. Tell
-        us what you have in mind and let's start with the details.
+        Questions about an appliance, repair, installation, or AMC? Reach out below.
       </PageHero>
       <section className="section form-section" id="enquiry-form">
         <div className="container form-layout">
           <div className="form-intro">
             <p className="eyebrow">
               <span />
-              WE'RE HERE TO LISTEN
+              DIRECT CONTACT
             </p>
             <h2>
               Let's talk about
@@ -65,9 +64,7 @@ export default function Contact() {
               what you need.
             </h2>
             <p>
-              Use the secure form for all enquiries. Contact details below
-              remain clearly marked until verified business information is
-              provided.
+              Use our direct channels or submit the enquiry form.
             </p>
             <div className="contact-details">
               {details.map((item) => (
@@ -109,7 +106,7 @@ export default function Contact() {
                     Open verified business location in Google Maps
                   </a>
                 ) : (
-                  "A map will be available when the verified business address is provided. No placeholder location is displayed."
+                  "Office address and map link will appear once confirmed."
                 )}
               </p>
             </div>

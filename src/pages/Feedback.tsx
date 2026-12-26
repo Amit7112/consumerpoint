@@ -352,10 +352,9 @@ export default function FeedbackPage() {
 
       <PageHero
         eyebrow="Customer Reviews & Ratings"
-        title="Real experiences from homes we serve."
+        title="Customer Feedback & Reviews."
       >
-        Read genuine feedback from verified appliance service and maintenance customers,
-        or share your own thoughts to help us keep improving.
+        Read customer reviews or share your experience with Consumer Point.
       </PageHero>
 
       <section className="section feedback-section">

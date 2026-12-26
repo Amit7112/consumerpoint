@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
-import { Info, ShieldCheck, Wrench } from "lucide-react";
 import { detailedServices } from "../data";
-import { ButtonLink, CheckList, PageHero, Reveal, SectionHeading, SEO } from "../components/UI";
+import { ButtonLink, PageHero, Reveal, SectionHeading, SEO } from "../components/UI";
 import PinCodeChecker from "../components/PinCodeChecker";
 import EnquiryForm from "../components/EnquiryForm";
 import ServiceTrackingCard from "../components/ServiceTrackingCard";
@@ -39,8 +38,8 @@ export default function Service() {
           </>
         }
       >
-        Dependable doorstep fault diagnosis, transparent repair coordination, and Annual
-        Maintenance Contracts across Prayagraj, Bhadohi, Kaushambi, and Jaunpur.
+        Doorstep fault diagnosis, transparent repair coordination, and AMC plans across Prayagraj,
+        Kaushambi, and Jaunpur.
       </PageHero>
 
       <section className="section" id="repair-services">
@@ -50,44 +49,30 @@ export default function Service() {
               eyebrow="DOORSTEP REPAIR & DIAGNOSTICS"
               title="Appliances We Service &amp; Repair"
             >
-              Select an appliance category below to review common diagnostics and book a visit or
-              register a service complaint.
+              Pick an appliance below to pre-fill a repair or complaint request.
             </SectionHeading>
             <ButtonLink to="/services" secondary>
-              Detailed Services Page
+              Detailed Services Directory
             </ButtonLink>
           </Reveal>
 
-          <div className="notice" style={{ marginBottom: 32 }}>
-            <Info size={19} />
-            <p>
-              Technician availability, inspection charges, spare part requirements, and final
-              repair estimates are confirmed before any work proceeds.
-            </p>
-          </div>
-
-          {detailedServices.map((service) => (
-            <Reveal className="service-detail" key={service.name}>
-              <span className="service-detail-icon">
-                <service.icon size={28} strokeWidth={1.6} />
-              </span>
-              <div>
-                <h2>{service.name}</h2>
-                <p>{service.overview}</p>
-                <CheckList items={service.options} />
-                <p className="service-process">
-                  <strong>How it works: </strong>
-                  {service.process}
-                </p>
-              </div>
-              <ButtonLink
+          <div className="why-compact-grid-7">
+            {detailedServices.map((service) => (
+              <Link
+                key={service.name}
                 to={`/service?category=${encodeURIComponent(service.category)}#book-service`}
-                secondary
+                className="why-compact-card"
               >
-                Book Service
-              </ButtonLink>
-            </Reveal>
-          ))}
+                <div className="why-compact-icon">
+                  <service.icon size={20} strokeWidth={1.7} />
+                </div>
+                <div className="why-compact-body">
+                  <h3>{service.category}</h3>
+                  <p>{service.overview}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -137,31 +122,13 @@ export default function Service() {
             <h2>
               Book a repair or
               <br />
-              raise a service complaint.
+              raise a complaint.
             </h2>
             <p>
-              Describe the issue, appliance category, and your PIN code. You will receive a
-              reference ID immediately so you can track progress.
+              Share your appliance category, issue, and PIN code. Inspection charges and availability
+              are confirmed before work starts. Need new setup? Visit{" "}
+              <Link to="/installation">Installation</Link>.
             </p>
-            <div className="form-help">
-              <Wrench size={23} />
-              <div>
-                <h3>Clear inspection &amp; approval</h3>
-                <p>
-                  Diagnosis, serviceability, and charges are discussed before repair work begins.
-                </p>
-              </div>
-            </div>
-            <div className="form-help" style={{ marginTop: 14 }}>
-              <ShieldCheck size={23} />
-              <div>
-                <h3>Looking for new appliance setup?</h3>
-                <p>
-                  Visit the <Link to="/installation">Installation vertical</Link> for site-readiness
-                  checks and installation booking.
-                </p>
-              </div>
-            </div>
           </Reveal>
           <EnquiryForm kind="service" vertical="service" />
         </div>

@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import {
   Info,
-  Settings2,
-  ShieldCheck,
   Wind,
   Tv,
   WashingMachine,
@@ -108,15 +106,13 @@ export default function Installation() {
         }}
         title={
           <>
-            Certified Appliance Installation
+            Appliance Installation
             <br />
             &amp; Site Readiness.
           </>
         }
       >
-        Start right from day one. Prepare electrical points, plumbing, and mounting locations before
-        delivery, understand standard vs. site-dependent material costs, and book or track your
-        installation.
+        Prepare electrical, plumbing, and mounting points before delivery, review standard vs. material costs, and book or track your installation.
       </PageHero>
 
       <section className="section" id="supported-installations">
@@ -219,30 +215,10 @@ export default function Installation() {
               appliance installation.
             </h2>
             <p>
-              Share your appliance category, delivery status, and PIN code. Mention in the
-              description that this is an installation request along with any wall or wiring
-              details.
+              Share your appliance category, delivery status, and PIN code. Extra piping, brackets, or
+              electrical accessories are reviewed upfront. Need repair or AMC? Visit{" "}
+              <Link to="/service">Service</Link>.
             </p>
-            <div className="form-help">
-              <Settings2 size={23} />
-              <div>
-                <h3>Site-dependent materials discussed upfront</h3>
-                <p>
-                  Any extra piping, brackets, or electrical accessories needed at your site are
-                  reviewed with you before installation starts.
-                </p>
-              </div>
-            </div>
-            <div className="form-help" style={{ marginTop: 14 }}>
-              <ShieldCheck size={23} />
-              <div>
-                <h3>Need repair or AMC instead?</h3>
-                <p>
-                  Visit the <Link to="/service">Service vertical</Link> for repairs, complaints, and
-                  Annual Maintenance Contracts.
-                </p>
-              </div>
-            </div>
           </Reveal>
           <EnquiryForm kind="service" vertical="installation" />
         </div>

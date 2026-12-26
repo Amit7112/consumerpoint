@@ -361,32 +361,32 @@ export const faqs = [
   {
     question: "Which appliances do you support?",
     answer:
-      "You can enquire about air conditioners, refrigerators, washing machines, televisions, geysers, kitchen appliances, water purifiers, and other eligible electrical appliances. Support for a specific brand, model, or issue must be confirmed by the team before any booking.",
+      "We support air conditioners, refrigerators, washing machines, televisions, geysers, water purifiers, kitchen appliances, and dishwashers. Brand, model, and issue eligibility are confirmed by our team before booking.",
   },
   {
     question: "How can I request an appliance repair?",
     answer:
-      "Use the Request a Service form and share your appliance category, location, and a description of the problem. Your request is recorded with a reference number. The team must then confirm service availability, the scope of work, and any charges. Submitting the form does not confirm an appointment.",
+      "Submit the Request a Service form with your appliance details, location, and issue. You will receive a reference number, and our team will confirm technician availability and charges before any visit.",
   },
   {
     question: "Do you provide installation services?",
     answer:
-      "We welcome installation enquiries for eligible appliances. Installation availability, site requirements, technician allocation, and charges are subject to confirmation. Any electrical, plumbing, mounting, or additional material requirements will need to be agreed separately.",
+      "Yes, we handle installation enquiries for eligible appliances. Site readiness, technician allocation, base fees, and any extra piping, mounting, or electrical materials are confirmed upfront.",
   },
   {
     question: "How can I enquire about AMC packages?",
     answer:
-      "Visit AMC & Maintenance and request a proposal. Share your appliance details and location so the team can discuss a suitable scope. Pricing, visits, coverage, exclusions, parts, and response arrangements are confirmed only in a written proposal.",
+      "Visit AMC & Maintenance to request a tailored proposal. Pricing, visit schedules, inclusions, and exclusions are confirmed in writing based on your appliances and location.",
   },
   {
     question: "Which locations do you serve?",
     answer:
-      "Use the Service Locations checker to look up your city or PIN code and appliance category. If verified coverage has not been published or your area is not listed, please send an enquiry. The team must confirm local availability, product eligibility, and charges before any booking.",
+      "Use the Service Locations checker to verify your PIN code or locality across Prayagraj, Kaushambi, and Jaunpur. If your area is not listed, submit an enquiry to check availability.",
   },
   {
     question: "How can a brand or distributor become a partner?",
     answer:
-      "Visit Brand Partnerships and complete the business enquiry form with your required services, territories, and expected volumes. Listed partnership capabilities are proposals for discussion, not claims of an existing authorised relationship or confirmed operational network.",
+      "Complete the Brand Partnerships enquiry form with your service needs, territories, and expected volumes. Our team will review and discuss a suitable after-sales arrangement.",
   },
 ];
 
@@ -403,7 +403,7 @@ export const detailedServices = [
       "Cleaning and preventive maintenance",
     ],
     process:
-      "Share your AC type and room details. The team checks eligibility, site requirements, and the estimate before confirming a visit.",
+      "Share your AC type and room size; we confirm site requirements and estimates before booking.",
   },
   {
     name: "Refrigerator inspection & repair",
@@ -417,7 +417,7 @@ export const detailedServices = [
       "Preventive maintenance guidance",
     ],
     process:
-      "Describe the issue and share the model if available. Inspection availability, charges, and any repairs are agreed before work proceeds.",
+      "Share the issue and model; inspection charges and repair scope are agreed before work starts.",
   },
   {
     name: "Washing machine repair & maintenance",
@@ -431,7 +431,7 @@ export const detailedServices = [
       "Setup and connection guidance",
     ],
     process:
-      "Share your machine type and symptoms. The team confirms eligibility and inspection arrangements, then discusses the proposed work.",
+      "Share your machine type and issue; we confirm eligibility and inspection charges upfront.",
   },
   {
     name: "Television installation support",
@@ -445,7 +445,7 @@ export const detailedServices = [
       "Basic setup support enquiries",
     ],
     process:
-      "Provide your TV size, mount details, and wall type. Site suitability, materials, and installation charges require confirmation.",
+      "Share TV size, mount type, and wall details to confirm suitability and charges.",
   },
   {
     name: "Geyser installation & maintenance",
@@ -459,7 +459,7 @@ export const detailedServices = [
       "Preventive maintenance enquiries",
     ],
     process:
-      "Share the geyser type and existing connections. Electrical and plumbing suitability must be checked before installation is agreed.",
+      "Share geyser type and existing electrical/plumbing points to confirm installation readiness.",
   },
   {
     name: "Kitchen appliance support",
@@ -473,7 +473,7 @@ export const detailedServices = [
       "Care and maintenance guidance",
     ],
     process:
-      "Tell us the appliance, brand, and issue. Support depends on product eligibility, local availability, and any parts requirements.",
+      "Share appliance, brand, and issue to confirm eligibility, availability, and parts.",
   },
   {
     name: "Other eligible appliance services",
@@ -487,7 +487,7 @@ export const detailedServices = [
       "Other appliance assessments",
     ],
     process:
-      "Submit your appliance details and location. The team will confirm whether a suitable service option can be offered.",
+      "Submit your appliance details and PIN code to confirm service availability.",
   },
 ];
 
@@ -634,8 +634,8 @@ export const whyChooseServices: WhyChooseService[] = [
     id: "pre-purchase-consultation",
     stepNumber: 1,
     title: "Pre-Purchase Consultation",
-    shortDesc: "Help customers understand installation and service requirements before selecting a product.",
-    fullDesc: "Discuss room dimensions, electrical loads, plumbing layouts, and ventilation with an appliance specialist before ordering so you invest in appliances that actually fit your household space.",
+    shortDesc: "Understand installation and service requirements before selecting an appliance.",
+    fullDesc: "Discuss room dimensions, electrical loads, and plumbing layouts before ordering so your appliance fits your space.",
     icon: MessagesSquare,
     linkText: "Request Consultation",
     linkTo: "/contact",
@@ -644,8 +644,8 @@ export const whyChooseServices: WhyChooseService[] = [
     id: "pincode-check",
     stepNumber: 2,
     title: "PIN-Code Serviceability Check",
-    shortDesc: "Confirm whether Consumer Point has service coverage and suitable technician availability in the customer's area.",
-    fullDesc: "Verify coverage across 432 postal PIN codes in Prayagraj, Bhadohi, Kaushambi, and Jaunpur with real-time technician availability and doorstep turnaround timelines.",
+    shortDesc: "Verify local coverage and technician availability in your area.",
+    fullDesc: "Check coverage across 430+ locations and 45 PIN codes in Prayagraj, Kaushambi, and Jaunpur with technician availability.",
     icon: MapPin,
     linkText: "Check PIN Coverage",
     linkTo: "/service-locations",
@@ -654,28 +654,28 @@ export const whyChooseServices: WhyChooseService[] = [
     id: "installation-cost-guidance",
     stepNumber: 3,
     title: "Installation Cost Guidance",
-    shortDesc: "Explain standard installation charges, additional material costs and possible site-dependent expenses.",
-    fullDesc: "Clear breakdowns of base technician installation fees, copper tubing extensions, outdoor heavy brackets, drain line plumbing, and electrical isolators with zero surprise bills.",
+    shortDesc: "Clear breakdown of standard installation fees and site-dependent material costs.",
+    fullDesc: "Understand base installation charges, copper piping, brackets, drain lines, and electrical isolators upfront.",
     icon: Receipt,
     linkText: "View Installation Details",
-    linkTo: "/services",
+    linkTo: "/installation",
   },
   {
     id: "site-readiness-assessment",
     stepNumber: 4,
     title: "Site Readiness Assessment",
-    shortDesc: "Help customers prepare electrical points, plumbing, mounting locations, space and accessories before installation.",
-    fullDesc: "Pre-installation assessment covering dedicated 16A earthing sockets, water inlet pressure, drain gradient, wall load capacity, and doorway clearance to guarantee first-time installation success.",
+    shortDesc: "Prepare electrical points, plumbing, mounting, and space before delivery.",
+    fullDesc: "Check 16A earthing sockets, water pressure, drain gradient, wall strength, and clearance before installation.",
     icon: ClipboardCheck,
     linkText: "Prepare Your Site",
-    linkTo: "/contact",
+    linkTo: "/installation#site-readiness",
   },
   {
     id: "warranty-awareness",
     stepNumber: 5,
     title: "Warranty Awareness",
-    shortDesc: "Help customers understand manufacturer warranty conditions, component coverage, exclusions, installation requirements and claim procedures.",
-    fullDesc: "Unpack manufacturer warranties — distinguish 1-year comprehensive coverage from 10-year motor/compressor parts-only badges, identify exclusions, and understand brand claim requirements.",
+    shortDesc: "Understand comprehensive vs. component coverage, exclusions, and claim rules.",
+    fullDesc: "Distinguish 1-year comprehensive warranty from 10-year parts-only coverage, exclusions, and brand claim rules.",
     icon: ShieldCheck,
     linkText: "Explore Warranty Guide",
     linkTo: "/warranty-guide",
@@ -684,8 +684,8 @@ export const whyChooseServices: WhyChooseService[] = [
     id: "product-buying-guidance",
     stepNumber: 6,
     title: "Product Buying Guidance",
-    shortDesc: "Help customers understand appliance technologies, compare specifications, identify useful features and select products according to their requirements and budget.",
-    fullDesc: "Independent, engineer-reviewed buying guides and technical comparisons across 8 major household appliance categories to eliminate marketing gimmicks and match your budget.",
+    shortDesc: "Compare technologies and specifications to choose right for your budget.",
+    fullDesc: "Independent buying guides and comparisons across 12 appliance and electrical categories to match your budget.",
     icon: SlidersHorizontal,
     linkText: "Browse Buying Guides",
     linkTo: "/products",
@@ -694,8 +694,8 @@ export const whyChooseServices: WhyChooseService[] = [
     id: "after-sales-amc-support",
     stepNumber: 7,
     title: "After-Sales Service & AMC Support",
-    shortDesc: "Assist customers with appliance installation, servicing, repairs, maintenance and available Annual Maintenance Contract plans.",
-    fullDesc: "Doorstep maintenance by verified local technicians, genuine spare parts replacement, rapid emergency repairs, and comprehensive annual maintenance coverage for long-term reliability.",
+    shortDesc: "Installation, repairs, maintenance, and Annual Maintenance Contract plans.",
+    fullDesc: "Doorstep servicing by trained local technicians, brand-compatible spare parts, repairs, and AMC plans.",
     icon: Wrench,
     linkText: "Explore AMC Plans",
     linkTo: "/amc-maintenance",

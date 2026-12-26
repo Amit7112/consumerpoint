@@ -82,8 +82,7 @@ export default function CategoryGuideView({ guide }: { guide: CategoryGuide }) {
             <span className="section-number-pill">SECTION 1 OF 4</span>
             <h2>Types, Variants, Technologies &amp; Real Benefits</h2>
             <p>
-              Compare the physical formats, core engineering technologies, and practical benefits
-              so you don't pay for features that sound impressive in brochures but offer zero everyday value.
+              Compare formats, core technologies, and practical benefits before choosing a model.
             </p>
           </div>
 
@@ -466,7 +465,7 @@ export default function CategoryGuideView({ guide }: { guide: CategoryGuide }) {
           <div className="warranty-distinction-strip">
             <ShieldCheck size={20} className="text-primary flex-shrink-0" />
             <div style={{ flex: 1 }}>
-              <strong>Understanding Warranty Layers: </strong> Manufacturer warranty is provided strictly by the OEM brand. Consumer Point provides independent advisory guidance, professional doorstep installation, and Annual Maintenance Contracts (AMC) across Prayagraj, Bhadohi, Kaushambi, and Jaunpur.
+              <strong>OEM Warranty vs. AMC: </strong> Brand warranties are serviced by OEM centers; Consumer Point provides independent guidance, installation, and AMC support across Prayagraj, Kaushambi, and Jaunpur.
             </div>
             <Link to="/warranty-guide" className="button button-secondary" style={{ whiteSpace: "nowrap" }}>
               Full Warranty Guide

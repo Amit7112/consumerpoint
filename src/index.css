@@ -11171,6 +11171,36 @@ select.form-control {
   height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-hero-media:hover img {
+  transform: scale(1.025);
+}
+
+@keyframes heroPulseLine {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.hero-bottom-line {
+  animation: heroPulseLine 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-hero-media img {
+    transition: none;
+  }
+  .page-hero-media:hover img {
+    transform: none;
+  }
+  .hero-bottom-line {
+    animation: none;
+  }
 }
 
 @media (max-width: 960px) {

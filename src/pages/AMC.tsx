@@ -1,4 +1,4 @@
-import { Info, ShieldCheck, CheckCircle2, Clock, Wrench } from "lucide-react";
+import { Info, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { amcPlans } from "../data";
 import { ButtonLink, CheckList, PageHero, Reveal, SEO } from "../components/UI";
 import EnquiryForm from "../components/EnquiryForm";
@@ -19,7 +19,7 @@ export default function AMC() {
           </>
         }
       >
-        Explore the best home appliance maintenance contracts and preventive care options for your home or business across Prayagraj, Bhadohi, Kaushambi, and Jaunpur. Every proposal is shaped around your appliances, location, and agreed requirements.
+        Preventive Annual Maintenance Contracts for homes and businesses across Prayagraj, Kaushambi, and Jaunpur, tailored to your appliances and schedule.
       </PageHero>
 
       <section className="amc-highlights-section">
@@ -48,8 +48,8 @@ export default function AMC() {
                 <Wrench size={20} />
               </span>
               <div>
-                <h4>Genuine Parts Support</h4>
-                <p>Authentic brand components with clear diagnostic accountability.</p>
+                <h4>Brand-Compatible Parts</h4>
+                <p>Clear diagnostic accountability and agreed replacement parts.</p>
               </div>
             </div>
           </div>
@@ -98,10 +98,7 @@ export default function AMC() {
           <div className="notice" style={{ marginTop: 30 }}>
             <Info size={19} />
             <p>
-              These are configurable proposal frameworks, not active contracts.
-              No unlimited repairs, free parts, guaranteed response times, or
-              fixed visit counts are promised. A contract begins only once
-              written coverage and commercial terms are accepted.
+              Plans above are proposal frameworks. A contract starts only after written agreement on coverage, visit frequency, exclusions, and pricing.
             </p>
           </div>
         </div>
@@ -111,28 +108,15 @@ export default function AMC() {
           <Reveal className="form-intro">
             <p className="eyebrow">
               <span />
-              CARE, PLANNED AROUND YOU
+              AMC PROPOSAL
             </p>
             <h2>
               Let's shape a<br />
               maintenance plan.
             </h2>
             <p>
-              Tell us about your appliances, your location, and the kind of
-              support you are looking for. We'll have the details needed to
-              discuss a tailored proposal.
+              Share your appliances and location to receive a tailored AMC proposal with no payment obligation.
             </p>
-            <div className="form-help">
-              <ShieldCheck size={23} />
-              <div>
-                <h3>A proposal, not a commitment.</h3>
-                <p>
-                  This form does not activate an AMC or create a payment
-                  obligation. Coverage, visits, exclusions, and pricing are
-                  agreed separately.
-                </p>
-              </div>
-            </div>
           </Reveal>
           <EnquiryForm kind="amc" />
         </div>

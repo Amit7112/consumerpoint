@@ -10,7 +10,6 @@ import {
   AlertCircle,
   ArrowRight,
   Briefcase,
-  Sparkles,
   LockKeyhole,
 } from "lucide-react";
 import { Reveal, SEO } from "../components/UI";
@@ -203,9 +202,7 @@ export default function Careers() {
               <span>Consumer Point.</span>
             </h1>
             <p className="career-hero-subtext">
-              Are you an electrician, AC technician, appliance repair professional,
-              or skilled service technician? Join our growing team and build your
-              future with Consumer Point.
+              Join Consumer Point as an electrician, AC technician, or appliance repair specialist.
             </p>
             <div className="career-hero-buttons">
               <a href="#apply" className="button button-primary">
@@ -213,10 +210,6 @@ export default function Careers() {
                 <ArrowRight size={16} />
               </a>
             </div>
-            <p className="career-hero-trust">
-              <Sparkles size={16} className="trust-icon" />
-              Skilled Professionals. Better Service. Stronger Careers.
-            </p>
           </Reveal>
         </div>
       </section>
@@ -229,8 +222,7 @@ export default function Careers() {
               <p className="eyebrow">OPPORTUNITIES ACROSS ALL APPLIANCES</p>
               <h2>Who Can Apply?</h2>
               <p>
-                We welcome skilled technical and operational talent ready to deliver
-                exceptional service standards to households and commercial partners.
+                Technical and field roles across residential and commercial appliance care.
               </p>
             </div>
           </Reveal>
@@ -263,8 +255,7 @@ export default function Careers() {
               <p className="eyebrow">WORK WITH PURPOSE & INTEGRITY</p>
               <h2>Why Join Consumer Point?</h2>
               <p>
-                We believe great customer service begins with respecting and empowering
-                our technical workforce.
+                Structured work, transparent terms, and respectful technical support.
               </p>
             </div>
           </Reveal>
@@ -307,10 +298,8 @@ export default function Careers() {
               </p>
               <h2>Submit Your Application</h2>
               <p>
-                Fill out the form below with your technical background, experience,
-                and preferred work location. Our operations team reviews all
-                submissions and contacts qualified candidates for interview and
-                practical skill assessment.
+                Share your technical skills, experience, and preferred location. Shortlisted
+                applicants are contacted for an interview and skill check.
               </p>
 
               <div className="form-feature-list">
